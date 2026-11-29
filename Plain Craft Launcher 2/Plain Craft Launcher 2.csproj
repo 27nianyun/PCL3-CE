@@ -24,9 +24,9 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <ApplicationManifest>app.manifest</ApplicationManifest>
         <ApplicationIcon>Images\icon.ico</ApplicationIcon>
-        <AssemblyTitle>PCL₃-CE</AssemblyTitle>
+        <AssemblyTitle>PCL₃</AssemblyTitle>
         <Description>Minecraft 启动器 (PCL₃-CE)</Description>
-        <Product>PCL₃-CE</Product>
+        <Product>PCL₃</Product>
         <Copyright>Copyright © 龙腾猫跃 2016. All Rights Reserved.</Copyright>
         <AssemblyVersion>2.17.19</AssemblyVersion>
         <FileVersion>2.17.19</FileVersion>
