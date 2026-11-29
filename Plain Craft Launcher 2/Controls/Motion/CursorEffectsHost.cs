@@ -85,8 +85,9 @@ public class CursorEffectsHost : FrameworkElement
     #endregion
 
     private const int TrailCapacity = 9;
+    private const double TrailLifeMs = 260d;
 
-    private readonly List<Point> _trail = new(TrailCapacity);
+    private readonly List<(Point Point, long Tick)> _trail = new(TrailCapacity);
     private readonly SolidColorBrush _trailBrush;
     private readonly SolidColorBrush _cursorBrush;
     private readonly Pen _ringPen;
@@ -201,12 +202,18 @@ public class CursorEffectsHost : FrameworkElement
 
             if (EnableTrail)
             {
-                if (_trail.Count == 0 || ( _trail[0] - _target).Length > 1.2d)
+                var now = Environment.TickCount64;
+                if (_trail.Count == 0 || (_trail[0].Point - _target).Length > 1.2d)
                 {
-                    _trail.Insert(0, _target);
+                    _trail.Insert(0, (_target, now));
                     while (_trail.Count > TrailCapacity)
                         _trail.RemoveAt(_trail.Count - 1);
                 }
+
+                // 指针停住时旧的拖尾点必须自己淡掉，否则会定格在屏幕上
+                for (var i = _trail.Count - 1; i >= 0; i--)
+                    if (now - _trail[i].Tick > TrailLifeMs)
+                        _trail.RemoveAt(i);
             }
             else if (_trail.Count > 0)
             {
@@ -228,7 +235,7 @@ public class CursorEffectsHost : FrameworkElement
 
         var tint = Tint;
         _trailBrush.Color = Color.FromArgb((byte)(0x50 * _presence), tint.R, tint.G, tint.B);
-        _cursorBrush.Color = Color.FromArgb((byte)(0xCC * _presence), tint.R, tint.G, tint.B);
+        _cursorBrush.Color = Color.FromArgb((byte)(0x70 * _presence), tint.R, tint.G, tint.B);
         ((SolidColorBrush)_ringPen.Brush).Color = Color.FromArgb((byte)(0x8C * _presence), tint.R, tint.G, tint.B);
 
         // 1. 指针响应背景（大范围、极淡，带视差）
@@ -254,18 +261,22 @@ public class CursorEffectsHost : FrameworkElement
             dc.DrawRectangle(_spotlightBrush, null, new Rect(0d, 0d, ActualWidth, ActualHeight));
         }
 
-        // 3. 光标拖尾：由近及远逐渐缩小、变淡
+        // 3. 光标拖尾：由近及远逐渐缩小、变淡，并按存活时间衰减
         if (EnableTrail && _trail.Count > 1)
         {
+            var now = Environment.TickCount64;
             for (var i = 1; i < _trail.Count; i++)
             {
-                var ratio = 1d - i / (double)_trail.Count;
+                var age = (now - _trail[i].Tick) / TrailLifeMs;
+                if (age >= 1d)
+                    continue;
+                var ratio = (1d - age) * (1d - i / (double)_trail.Count);
                 var size = 3.4d * ratio * _presence;
                 if (size < 0.4d)
                     continue;
                 var alpha = (byte)(0x40 * ratio * ratio * _presence);
                 _trailBrush.Color = Color.FromArgb(alpha, tint.R, tint.G, tint.B);
-                dc.DrawEllipse(_trailBrush, null, _trail[i], size, size);
+                dc.DrawEllipse(_trailBrush, null, _trail[i].Point, size, size);
             }
         }
 
@@ -274,8 +285,8 @@ public class CursorEffectsHost : FrameworkElement
         {
             var ringRadius = 9d + (1d - _presence) * 6d;
             dc.DrawEllipse(null, _ringPen, _ring, ringRadius, ringRadius);
-            // 5. 自定义光标：精确圆点
-            dc.DrawEllipse(_cursorBrush, null, _target, 2.2d * _presence, 2.2d * _presence);
+            // 5. 自定义光标：精确圆点。做得很小很淡，避免和系统指针叠成"双光标"
+            dc.DrawEllipse(_cursorBrush, null, _target, 1.6d * _presence, 1.6d * _presence);
         }
     }
 }

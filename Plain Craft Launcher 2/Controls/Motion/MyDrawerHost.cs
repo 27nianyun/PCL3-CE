@@ -115,14 +115,13 @@ public class MyDrawerHost : Grid
         _open = true;
         Visibility = Visibility.Visible;
 
-        // 遮罩淡入
+        // 遮罩淡入；面板从右侧滑入。面板不透明，避免透出底层内容显得脏
         _panelTranslate.X = PanelWidth;
-        _panel.Opacity = 0.92d;
+        _panel.Opacity = 1d;
         ModAnimation.AniStart(new List<ModAnimation.AniData>
         {
             ModAnimation.AaOpacity(_mask, 0.30d - _mask.Opacity, ModMotion.Slow, 0, ModMotion.EaseOut),
-            ModAnimation.AaTranslateX(_panel, -PanelWidth, ModMotion.Slow + 60, 0, ModMotion.EaseInOut),
-            ModAnimation.AaOpacity(_panel, 0.08d, ModMotion.Base, 0, ModMotion.EaseOut)
+            ModAnimation.AaTranslateX(_panel, -PanelWidth, ModMotion.Slow + 60, 0, ModMotion.EaseInOut)
         }, "drawer-show");
 
         if (source is not null)

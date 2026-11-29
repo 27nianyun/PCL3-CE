@@ -8,26 +8,45 @@ using System.Windows.Threading;
 namespace PCL;
 
 /// <summary>
-///     轻量轮播容器。把子元素按顺序横向排列，通过平移切换，底部有胶囊指示器，支持自动播放与手动切换。
+///     轻量轮播容器。把子元素按顺序横向排列，通过平移切换，底部有胶囊指示器，支持自动播放、鼠标拖动与手动切换。
 ///     XAML 中直接把每个页面作为子元素填入即可。
 /// </summary>
 public class MyCarousel : Grid
 {
+    // 拖动参数：超过阈值才认定是拖动，否则保留给子元素当普通点击
+    private const double DragThreshold = 5d;
+    private const double RubberBand = 0.32d;
+    private const double FlickVelocity = 0.42d; // px/ms，超过即视为轻甩
+    private const double SettleRatio = 0.28d; // 甩过半页才翻页，否则回弹
+
     private readonly Grid _root;
     private readonly Border _viewport;
+    private readonly Canvas _stage;
     private readonly StackPanel _strip;
     private readonly StackPanel _dots;
     private readonly DispatcherTimer _timer;
     private readonly List<UIElement> _items = new();
     private readonly List<Border> _dotItems = new();
     private readonly TranslateTransform _translate = new(0d, 0d);
+    private readonly string _group;
 
     private bool _collected;
+    private bool _hovered;
+    private bool _pressing;
+    private bool _dragging;
     private int _index;
+    private int _lastNearest = -1;
+    private Point _pressPoint;
+    private double _pressOffset;
+    private double _lastMoveX;
+    private long _lastMoveTick;
+    private double _velocity;
 
     public MyCarousel()
     {
         ClipToBounds = true;
+
+        _group = "carousel-" + GetHashCode();
 
         _root = new Grid();
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1d, GridUnitType.Star) });
@@ -39,10 +58,14 @@ public class MyCarousel : Grid
             RenderTransform = _translate
         };
 
+        // 横向条带放进 Canvas：Canvas 不参与父级测量，否则 N 张卡的宽度会把整页撑宽
+        _stage = new Canvas { ClipToBounds = true };
+        _stage.Children.Add(_strip);
+
         _viewport = new Border
         {
             ClipToBounds = true,
-            Child = _strip
+            Child = _stage
         };
         _root.Children.Add(_viewport);
 
@@ -57,16 +80,35 @@ public class MyCarousel : Grid
 
         Children.Add(_root);
 
+        // 拖动：按下先不动手，横向位移超过阈值才接管鼠标，避免把卡片内的点击吞掉
+        _viewport.Cursor = Cursors.Hand;
+        _viewport.PreviewMouseLeftButtonDown += OnDragStart;
+        _viewport.PreviewMouseMove += OnDragMove;
+        _viewport.PreviewMouseLeftButtonUp += OnDragEnd;
+        _viewport.LostMouseCapture += OnLostCapture;
+
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5d) };
-        _timer.Tick += (_, _) => Move(_index + 1);
+        _timer.Tick += (_, _) =>
+        {
+            // 拖动过程中不要被自动播放打断
+            if (_pressing || _dragging)
+                return;
+            Move(_index + 1);
+        };
 
         Loaded += OnLoaded;
         Unloaded += (_, _) => _timer.Stop();
         SizeChanged += (_, _) => ApplyItemWidth();
-        MouseEnter += (_, _) => _timer.Stop();
+        MouseEnter += (_, _) =>
+        {
+            // 指针停在轮播上时不自动切换，避免刚看完就被翻走
+            _hovered = true;
+            _timer.Stop();
+        };
         MouseLeave += (_, _) =>
         {
-            if (AutoPlay)
+            _hovered = false;
+            if (AutoPlay && !_pressing)
                 _timer.Start();
         };
     }
@@ -172,10 +214,169 @@ public class MyCarousel : Grid
             width = ActualWidth;
         if (width <= 0d)
             return;
+
+        // Canvas 不会拉伸子元素，条带尺寸需要手动对齐视口
+        var height = _viewport.ActualHeight;
+        if (height > 0d)
+            _strip.Height = height;
         foreach (var item in _strip.Children.OfType<FrameworkElement>())
             item.Width = width;
-        _translate.X = -_index * width;
+        if (!_dragging)
+            _translate.X = -_index * width;
     }
+
+    #region 拖动
+
+    private double ViewportWidth
+    {
+        get
+        {
+            var width = _viewport.ActualWidth;
+            return width > 0d ? width : ActualWidth;
+        }
+    }
+
+    private void OnDragStart(object sender, MouseButtonEventArgs e)
+    {
+        if (_items.Count <= 1 || e.ChangedButton != MouseButton.Left)
+            return;
+        // 只记录起点，不抢捕获，让卡片内的按钮仍然能正常响应点击
+        _pressing = true;
+        _dragging = false;
+        _lastNearest = -1;
+        _velocity = 0d;
+        _pressPoint = e.GetPosition(this);
+        _pressOffset = _translate.X;
+        _lastMoveX = _pressPoint.X;
+        _lastMoveTick = Environment.TickCount64;
+        _timer.Stop();
+    }
+
+    private void OnDragMove(object sender, MouseEventArgs e)
+    {
+        if (!_pressing)
+            return;
+
+        var x = e.GetPosition(this).X;
+        var dx = x - _pressPoint.X;
+        if (!_dragging)
+        {
+            if (Math.Abs(dx) < DragThreshold)
+                return;
+            _dragging = true;
+            // 越过阈值才接管鼠标，松手时卡片内的 MouseLeftButtonUp 也就不会误触发
+            ModAnimation.AniStop(_group);
+            _viewport.CaptureMouse();
+        }
+
+        e.Handled = true;
+
+        var width = ViewportWidth;
+        if (width <= 0d)
+            return;
+
+        var offset = _pressOffset + dx;
+        var min = -(_items.Count - 1) * width;
+        if (offset > 0d)
+            offset *= RubberBand; // 到头继续拖：阻尼，拖不动但有跟手感
+        else if (offset < min)
+            offset = min + (offset - min) * RubberBand;
+
+        _translate.X = offset;
+
+        var tick = Environment.TickCount64;
+        var elapsed = tick - _lastMoveTick;
+        if (elapsed > 0)
+        {
+            var instant = (x - _lastMoveX) / elapsed;
+            _velocity = _velocity * 0.55d + instant * 0.45d; // 平滑，避免最后一帧抖动带偏方向
+            _lastMoveTick = tick;
+            _lastMoveX = x;
+        }
+
+        var nearest = (int)Math.Round(-offset / width);
+        nearest = Math.Max(0, Math.Min(_items.Count - 1, nearest));
+        if (nearest != _lastNearest)
+        {
+            _lastNearest = nearest;
+            UpdateDots(nearest, false);
+        }
+    }
+
+    private void OnDragEnd(object sender, MouseButtonEventArgs e)
+    {
+        if (!_pressing)
+            return;
+
+        var dragged = _dragging;
+        _pressing = false;
+
+        if (!dragged)
+        {
+            // 只是点了一下，交给卡片自己的点击逻辑，并恢复自动播放
+            if (AutoPlay && !_hovered)
+            {
+                _timer.Stop();
+                _timer.Start();
+            }
+
+            return;
+        }
+
+        _dragging = false;
+        if (_viewport.IsMouseCaptured)
+            _viewport.ReleaseMouseCapture();
+
+        var width = ViewportWidth;
+        if (width <= 0d)
+            return;
+
+        var pages = -_translate.X / width;
+        var idle = Environment.TickCount64 - _lastMoveTick;
+        // 停手超过 110ms 就不算甩，避免放慢后松手还继续翻页
+        var velocity = idle > 110 ? 0d : _velocity;
+
+        var target = _index;
+        if (Math.Abs(velocity) > FlickVelocity)
+            target = _index + (velocity < 0d ? 1 : -1); // 左甩看下一页、右甩看上一页
+        else if (pages - _index > SettleRatio)
+            target = _index + 1;
+        else if (pages - _index < -SettleRatio)
+            target = _index - 1;
+
+        Settle(Math.Max(0, Math.Min(_items.Count - 1, target)));
+    }
+
+    private void OnLostCapture(object sender, MouseEventArgs e)
+    {
+        if (!_dragging)
+            return;
+        // 捕获被别处抢走（切窗口等）时把位置收回最近的页，别停在半路
+        var width = ViewportWidth;
+        if (width <= 0d)
+            return;
+        _dragging = false;
+        _pressing = false;
+        var nearest = (int)Math.Round(-_translate.X / width);
+        Settle(Math.Max(0, Math.Min(_items.Count - 1, nearest)));
+    }
+
+    /// <summary>松手后归位：把当前位置对齐到 target 页。</summary>
+    private void Settle(int target)
+    {
+        var moved = target != _index;
+        _index = target;
+        Index = target;
+        UpdateDots(target);
+        AnimateTo(target, moved ? ModMotion.Base + 40 : ModMotion.Fast + 60, ModMotion.EaseOut);
+        if (AutoPlay && !_hovered)
+        {
+            _timer.Stop();
+            _timer.Start();
+        }
+    }
+
+    #endregion
 
     /// <summary>切换到下一页（循环）。</summary>
     public void Next() => Move(_index + 1);
@@ -194,8 +395,8 @@ public class MyCarousel : Grid
         _index = normalized;
         Index = normalized;
         AnimateTo(normalized);
-        UpdateDots();
-        if (AutoPlay)
+        UpdateDots(normalized);
+        if (AutoPlay && !_hovered)
         {
             _timer.Stop();
             _timer.Start();
@@ -212,16 +413,16 @@ public class MyCarousel : Grid
             AnimateTo(normalized);
         else
         {
-            var width = _viewport.ActualWidth > 0d ? _viewport.ActualWidth : ActualWidth;
+            var width = ViewportWidth;
             _translate.X = -normalized * width;
         }
 
-        UpdateDots();
+        UpdateDots(normalized);
     }
 
-    private void AnimateTo(int index)
+    private void AnimateTo(int index, int duration = ModMotion.Slow + 80, ModAnimation.AniEase? ease = null)
     {
-        var width = _viewport.ActualWidth > 0d ? _viewport.ActualWidth : ActualWidth;
+        var width = ViewportWidth;
         if (width <= 0d)
             return;
         var target = -index * width;
@@ -229,18 +430,17 @@ public class MyCarousel : Grid
         if (Math.Abs(delta) < 0.5d)
             return;
         ModAnimation.AniStart(
-            ModAnimation.AaTranslateX(_strip, delta, ModMotion.Slow + 80, 0, ModMotion.EaseInOut),
-            "carousel-" + GetHashCode());
+            ModAnimation.AaTranslateX(_strip, delta, duration, 0, ease ?? ModMotion.EaseInOut), _group);
     }
 
-    private void UpdateDots()
+    private void UpdateDots(int active, bool animate = true)
     {
         for (var i = 0; i < _dotItems.Count; i++)
         {
-            var active = i == _index;
+            var isActive = i == active;
             var dot = _dotItems[i];
-            var targetWidth = active ? 16d : 6d;
-            var targetColor = active
+            var targetWidth = isActive ? 16d : 6d;
+            var targetColor = isActive
                 ? Color.FromRgb(0x13, 0x70, 0xF3)
                 : Color.FromArgb(0x40, 0x80, 0x80, 0x80);
 
@@ -249,9 +449,13 @@ public class MyCarousel : Grid
             else
                 dot.Background = new SolidColorBrush(targetColor);
 
-            ModAnimation.AniStart(
-                ModAnimation.AaWidth(dot, targetWidth - dot.Width, ModMotion.Base, 0, ModMotion.EaseOut),
-                "dot-" + dot.GetHashCode());
+            var key = "dot-" + dot.GetHashCode();
+            ModAnimation.AniStop(key);
+            if (animate)
+                ModAnimation.AniStart(
+                    ModAnimation.AaWidth(dot, targetWidth - dot.Width, ModMotion.Base, 0, ModMotion.EaseOut), key);
+            else
+                dot.Width = targetWidth;
             dot.CornerRadius = new CornerRadius(3d);
         }
     }

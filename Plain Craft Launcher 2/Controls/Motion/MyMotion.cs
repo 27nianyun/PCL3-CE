@@ -57,11 +57,67 @@ public static class MyMotion
 
     private static TranslateTransform EnsureTranslate(FrameworkElement element)
     {
-        if (element.RenderTransform is TranslateTransform translate)
-            return translate;
-        var created = new TranslateTransform(0d, 0d);
-        element.RenderTransform = created;
-        return created;
+        switch (element.RenderTransform)
+        {
+            case TranslateTransform translate:
+                return translate;
+            case TransformGroup group:
+            {
+                foreach (var child in group.Children)
+                    if (child is TranslateTransform existing)
+                        return existing;
+                var added = new TranslateTransform(0d, 0d);
+                group.Children.Insert(0, added);
+                return added;
+            }
+            default:
+            {
+                var created = new TranslateTransform(0d, 0d);
+                if (element.RenderTransform is null)
+                {
+                    element.RenderTransform = created;
+                }
+                else
+                {
+                    // 保留已有变换，不能直接顶掉
+                    var wrapped = new TransformGroup();
+                    wrapped.Children.Add(element.RenderTransform);
+                    wrapped.Children.Add(created);
+                    element.RenderTransform = wrapped;
+                }
+
+                return created;
+            }
+        }
+    }
+
+    /// <summary>取（或创建）元素上的斜切变换，用于模拟卡片随指针转动。</summary>
+    private static SkewTransform EnsureSkew(FrameworkElement element)
+    {
+        switch (element.RenderTransform)
+        {
+            case SkewTransform skew:
+                return skew;
+            case TransformGroup group:
+            {
+                foreach (var child in group.Children)
+                    if (child is SkewTransform existing)
+                        return existing;
+                var added = new SkewTransform();
+                group.Children.Add(added);
+                return added;
+            }
+            default:
+            {
+                var created = new SkewTransform();
+                var wrapped = new TransformGroup();
+                if (element.RenderTransform is not null)
+                    wrapped.Children.Add(element.RenderTransform);
+                wrapped.Children.Add(created);
+                element.RenderTransform = wrapped;
+                return created;
+            }
+        }
     }
 
     #endregion
@@ -165,12 +221,16 @@ public static class MyMotion
             brush.GradientOrigin = center;
         }
 
-        // 轻微位移，产生"卡片被光标带动"的错觉
+        // 轻微斜切 + 水平微移，读起来像卡片被指针"带着转"
+        var skew = EnsureSkew(host);
+        var maxAngle = 2.2d * strength;
+        skew.CenterX = width / 2d;
+        skew.CenterY = height / 2d;
+        skew.AngleX = -ratioY * maxAngle;
+        skew.AngleY = ratioX * maxAngle * 0.35d;
+
         var translate = EnsureTranslate(host);
-        var shiftX = -ratioX * 3.4d * strength;
-        var shiftY = -ratioY * 2.6d * strength;
-        translate.X = shiftX;
-        translate.Y = shiftY;
+        translate.X = -ratioX * 2.2d * strength;
     }
 
     private static Border CreateTiltGlow(FrameworkElement host)
@@ -217,13 +277,17 @@ public static class MyMotion
         if (sender is not FrameworkElement host)
             return;
 
-        // 位移归零
+        // 水平位移与斜切归零（不动 Y，避免和悬停上浮打架）
         var translate = EnsureTranslate(host);
-        if (Math.Abs(translate.X) > 0.01d || Math.Abs(translate.Y) > 0.01d)
+        var skew = EnsureSkew(host);
+        if (Math.Abs(translate.X) > 0.01d || Math.Abs(skew.AngleX) > 0.01d || Math.Abs(skew.AngleY) > 0.01d)
             ModAnimation.AniStart(new List<ModAnimation.AniData>
             {
                 ModAnimation.AaTranslateX(host, -translate.X, ModMotion.Slow, 0, ModMotion.EaseOut),
-                ModAnimation.AaTranslateY(host, -translate.Y, ModMotion.Slow, 0, ModMotion.EaseOut)
+                ModAnimation.AaDouble(skew, SkewTransform.AngleXProperty, -skew.AngleX, ModMotion.Slow, 0,
+                    ModMotion.EaseOut),
+                ModAnimation.AaDouble(skew, SkewTransform.AngleYProperty, -skew.AngleY, ModMotion.Slow, 0,
+                    ModMotion.EaseOut)
             }, "tilt-reset-" + host.GetHashCode());
 
         // 高光淡出
@@ -286,10 +350,13 @@ public static class MyMotion
         var translate = EnsureTranslate(host);
         var targetX = ratioX * strength;
         var targetY = ratioY * strength;
+        // 位移变化太小时不重启动画，否则高频 MouseMove 会让动画永远停在起步阶段
+        if (Math.Abs(targetX - translate.X) < 0.4d && Math.Abs(targetY - translate.Y) < 0.4d)
+            return;
         ModAnimation.AniStart(new List<ModAnimation.AniData>
         {
-            ModAnimation.AaTranslateX(host, targetX - translate.X, ModMotion.Fast, 0, ModMotion.EaseOut),
-            ModAnimation.AaTranslateY(host, targetY - translate.Y, ModMotion.Fast, 0, ModMotion.EaseOut)
+            ModAnimation.AaTranslateX(host, targetX - translate.X, 90, 0, ModMotion.EaseOut),
+            ModAnimation.AaTranslateY(host, targetY - translate.Y, 90, 0, ModMotion.EaseOut)
         }, "magnet-" + host.GetHashCode());
     }
 

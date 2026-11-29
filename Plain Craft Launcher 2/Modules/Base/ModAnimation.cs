@@ -268,18 +268,12 @@ public static partial class ModAnimation
                             }
                             case AniTypeSub.TranslateX:
                             {
-                                if (((dynamic)ani.obj).RenderTransform is null ||
-                                    !(((dynamic)ani.obj).RenderTransform is TranslateTransform))
-                                    ((dynamic)ani.obj).RenderTransform = new TranslateTransform(0d, 0d);
-                                ((TranslateTransform)((dynamic)ani.obj).RenderTransform).X += delta;
+                                GetTranslateTransform((dynamic)ani.obj).X += delta;
                                 break;
                             }
                             case AniTypeSub.TranslateY:
                             {
-                                if (((dynamic)ani.obj).RenderTransform is null ||
-                                    !(((dynamic)ani.obj).RenderTransform is TranslateTransform))
-                                    ((dynamic)ani.obj).RenderTransform = new TranslateTransform(0d, 0d);
-                                ((TranslateTransform)((dynamic)ani.obj).RenderTransform).Y += delta;
+                                GetTranslateTransform((dynamic)ani.obj).Y += delta;
                                 break;
                             }
                             case AniTypeSub.Double:
@@ -1150,6 +1144,32 @@ public static partial class ModAnimation
     /// <param name="delay">动画延迟执行的时间（毫秒）。</param>
     /// <param name="ease">插值器类型。</param>
     /// <param name="after">是否等到以前的动画完成后才继续本动画。</param>
+    /// <summary>
+    ///     取元素上可用的 TranslateTransform。已有 TransformGroup 时复用它内部的平移，避免顶掉缩放、斜切等其它变换。
+    /// </summary>
+    private static TranslateTransform GetTranslateTransform(object obj)
+    {
+        if (obj is not UIElement element)
+            return new TranslateTransform();
+
+        switch (element.RenderTransform)
+        {
+            case TranslateTransform translate:
+                return translate;
+            case TransformGroup group:
+                foreach (var child in group.Children)
+                    if (child is TranslateTransform existing)
+                        return existing;
+                var added = new TranslateTransform();
+                group.Children.Insert(0, added);
+                return added;
+            default:
+                var created = new TranslateTransform();
+                element.RenderTransform = created;
+                return created;
+        }
+    }
+
     public static AniData AaTranslateX(object obj, double value, int time = 400, int delay = 0, AniEase ease = null,
         bool after = false)
     {

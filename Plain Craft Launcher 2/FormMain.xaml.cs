@@ -313,6 +313,39 @@ public partial class FormMain
             }
         }, "Start Loader", ThreadPriority.BelowNormal);
 
+        // 动效调试：设置环境变量 PCL_DEBUG_PAGE=Tools.ToolsTest 启动后可直接跳到指定页面，省去手动点击
+        var debugPage = Environment.GetEnvironmentVariable("PCL_DEBUG_PAGE");
+        if (!string.IsNullOrEmpty(debugPage))
+        {
+            // 调试运行时窗口常被丢到 (-25600, -25600)，这里强制拉回主屏，否则拿不到鼠标交互
+            try
+            {
+                ShowInTaskbar = true;
+                Visibility = Visibility.Visible;
+                if (Left < -9000d)
+                    Left = 80d;
+                if (Top < -9000d)
+                    Top = 60d;
+            }
+            catch (Exception debugEx)
+            {
+                ModBase.Log(debugEx, "[Motion] 调试窗口归位失败", ModBase.LogLevel.Debug);
+            }
+
+            var debugParts = debugPage.Split('.');
+            ModBase.Log($"[Motion] 调试直达页面请求：{debugPage}");
+            if (debugParts.Length == 2 &&
+                Enum.TryParse<PageType>(debugParts[0], out var debugPageType) &&
+                Enum.TryParse<PageSubType>(debugParts[1], out var debugSubType))
+                _ = Task.Delay(1500).ContinueWith(_ => ModBase.RunInUi(() =>
+                {
+                    ModBase.Log($"[Motion] 调试直达执行：{debugPageType}.{debugSubType}");
+                    PageChange(debugPageType, debugSubType);
+                }));
+            else
+                ModBase.Log("[Motion] 调试直达参数无法解析");
+        }
+
         ModBase.Log($"[Start] 第三阶段加载用时：{TimeUtils.GetTimeTick() - ModBase.applicationStartTick} ms");
     }
 

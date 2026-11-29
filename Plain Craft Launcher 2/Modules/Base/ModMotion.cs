@@ -113,8 +113,7 @@ public static partial class ModMotion
             return [];
         }
 
-        EnsureTranslate(element);
-        var translate = (TranslateTransform)GetTransformGroup(element).Children[0];
+        var translate = EnsureTranslate(element);
         translate.Y = from;
         return
         [
@@ -133,8 +132,7 @@ public static partial class ModMotion
             return [];
         }
 
-        EnsureTranslate(element);
-        var translate = (TranslateTransform)GetTransformGroup(element).Children[0];
+        var translate = EnsureTranslate(element);
         translate.X = from * direction;
         return
         [
@@ -209,18 +207,29 @@ public static partial class ModMotion
 
     private static TransformGroup GetTransformGroup(FrameworkElement element)
     {
-        if (element.RenderTransform is TransformGroup { Children.Count: >= 2 } group &&
-            group.Children[0] is TranslateTransform)
+        if (element.RenderTransform is TransformGroup group)
             return group;
 
+        // 保留元素原有的变换，避免顶掉业务代码自己设置的 RenderTransform
         var created = new TransformGroup();
+        if (element.RenderTransform is not null)
+            created.Children.Add(element.RenderTransform);
         created.Children.Add(new TranslateTransform(0d, 0d));
         created.Children.Add(new ScaleTransform(1d, 1d));
         element.RenderTransform = created;
         return created;
     }
 
-    private static void EnsureTranslate(FrameworkElement element) => GetTransformGroup(element);
+    private static TranslateTransform EnsureTranslate(FrameworkElement element)
+    {
+        var group = GetTransformGroup(element);
+        foreach (var child in group.Children)
+            if (child is TranslateTransform existing)
+                return existing;
+        var created = new TranslateTransform();
+        group.Children.Insert(0, created);
+        return created;
+    }
 
     private static ScaleTransform EnsureScale(FrameworkElement element)
     {
@@ -228,8 +237,9 @@ public static partial class ModMotion
             return scale;
 
         var group = GetTransformGroup(element);
-        if (group.Children[1] is ScaleTransform existing)
-            return existing;
+        foreach (var child in group.Children)
+            if (child is ScaleTransform existing)
+                return existing;
 
         var created = new ScaleTransform(1d, 1d);
         group.Children.Add(created);
