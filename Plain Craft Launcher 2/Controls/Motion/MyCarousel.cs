@@ -266,6 +266,7 @@ public class MyCarousel : Grid
             _dragging = true;
             // 越过阈值才接管鼠标，松手时卡片内的 MouseLeftButtonUp 也就不会误触发
             ModAnimation.AniStop(_group);
+            StopCardFeedback();
             _viewport.CaptureMouse();
         }
 
@@ -283,6 +284,7 @@ public class MyCarousel : Grid
             offset = min + (offset - min) * RubberBand;
 
         _translate.X = offset;
+        ApplyDragFeedback(-offset / width);
 
         var tick = Environment.TickCount64;
         var elapsed = tick - _lastMoveTick;
@@ -327,6 +329,8 @@ public class MyCarousel : Grid
         if (_viewport.IsMouseCaptured)
             _viewport.ReleaseMouseCapture();
 
+        ResetDragFeedback();
+
         var width = ViewportWidth;
         if (width <= 0d)
             return;
@@ -357,9 +361,119 @@ public class MyCarousel : Grid
             return;
         _dragging = false;
         _pressing = false;
+        ResetDragFeedback();
         var nearest = (int)Math.Round(-_translate.X / width);
         Settle(Math.Max(0, Math.Min(_items.Count - 1, nearest)));
     }
+
+    #region 卡片跟随
+
+    /// <summary>
+    ///     拖动时让每张卡片按它离视口的距离做缩放与淡出：正中的卡片稍微抬起，被拖走的卡片缩小后退，
+    ///     这样条带平移时卡片不会像一整块板子，而是各自有前后层次。
+    /// </summary>
+    /// <param name="progress">当前视口落在第几页（浮点，可为负或超出范围）。</param>
+    private void ApplyDragFeedback(double progress)
+    {
+        // 刚过拖动阈值时几乎不生效，拖出四分之一页后才完全进入状态，避免一动就跳
+        var amount = Math.Clamp(Math.Abs(progress - _index) * 4d, 0d, 1d);
+
+        for (var i = 0; i < _items.Count; i++)
+        {
+            if (_items[i] is not FrameworkElement item)
+                continue;
+
+            var t = Math.Clamp(Math.Abs(i - progress), 0d, 1d); // 0 = 正对视口，1 = 完全在隔壁
+            item.RenderTransformOrigin = new Point(0.5d, 0.5d);
+
+            var scale = EnsureScale(item);
+            var targetScale = 1d + (0.012d - 0.027d * t) * amount;
+            if (Math.Abs(scale.ScaleX - targetScale) > 0.0004d)
+            {
+                scale.ScaleX = targetScale;
+                scale.ScaleY = targetScale;
+            }
+
+            var targetOpacity = 1d - 0.14d * t * amount;
+            if (Math.Abs(item.Opacity - targetOpacity) > 0.003d)
+                item.Opacity = targetOpacity;
+        }
+    }
+
+    /// <summary>松手后把卡片的缩放与透明度平滑收回原样。</summary>
+    private void ResetDragFeedback()
+    {
+        foreach (var item in _items.OfType<FrameworkElement>())
+        {
+            var scale = FindScale(item);
+            if (scale is not null && Math.Abs(scale.ScaleX - 1d) > 0.0004d)
+            {
+                var delta = 1d - scale.ScaleX;
+                ModAnimation.AniStart(
+                    new List<ModAnimation.AniData>
+                    {
+                        ModAnimation.AaDouble(scale, ScaleTransform.ScaleXProperty, delta, ModMotion.Base, 0,
+                            ModMotion.EaseOut),
+                        ModAnimation.AaDouble(scale, ScaleTransform.ScaleYProperty, delta, ModMotion.Base, 0,
+                            ModMotion.EaseOut)
+                    }, "carousel-card-" + item.GetHashCode());
+            }
+
+            if (Math.Abs(item.Opacity - 1d) > 0.003d)
+                ModAnimation.AniStart(
+                    ModAnimation.AaOpacity(item, 1d - item.Opacity, ModMotion.Base, 0, ModMotion.EaseOut),
+                    "carousel-card-o-" + item.GetHashCode());
+        }
+    }
+
+    /// <summary>打断上一次松手后的回位动画，避免连续拖动时两套数值互相打架。</summary>
+    private void StopCardFeedback()
+    {
+        foreach (var item in _items.OfType<FrameworkElement>())
+        {
+            ModAnimation.AniStop("carousel-card-" + item.GetHashCode());
+            ModAnimation.AniStop("carousel-card-o-" + item.GetHashCode());
+        }
+    }
+
+    private static ScaleTransform? FindScale(UIElement element)
+    {
+        return element.RenderTransform switch
+        {
+            ScaleTransform scale => scale,
+            TransformGroup group => group.Children.OfType<ScaleTransform>().FirstOrDefault(),
+            _ => null
+        };
+    }
+
+    private static ScaleTransform EnsureScale(UIElement element)
+    {
+        var existing = FindScale(element);
+        if (existing is not null)
+            return existing;
+
+        var created = new ScaleTransform(1d, 1d);
+        switch (element.RenderTransform)
+        {
+            case null:
+                element.RenderTransform = created;
+                break;
+            case TransformGroup group:
+                group.Children.Add(created);
+                break;
+            default:
+                // 保留卡片原有的变换，缩放到外面再套一层
+                var wrapper = new TransformGroup();
+                wrapper.Children.Add(element.RenderTransform);
+                wrapper.Children.Add(created);
+                element.RenderTransform = wrapper;
+                break;
+        }
+
+        return created;
+    }
+
+    #endregion
 
     /// <summary>松手后归位：把当前位置对齐到 target 页。</summary>
     private void Settle(int target)
