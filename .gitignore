@@ -360,3 +360,4 @@ MaskFiles/
 /local-secrets.ps1
 /dist/
 /assets/
+/dist-portable/
