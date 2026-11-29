@@ -43,6 +43,8 @@ public partial class PageToolsTest
         BtnSelectSkin.Click += BtnSelectSkin_Click;
         CmbHeadSize.SelectionChanged += CmbHeadSize_SelectionChanged;
         Loaded += (_, _) => MeLoaded();
+        // 每次进入页面时，首屏几块内容错峰入场，形成布局过渡
+        PageEnter += () => ModFeedback.Stagger(PanMain.Children.OfType<FrameworkElement>().Take(4), 34, 9d, 40);
         #if DEBUG
         BtnCrash.Visibility = Visibility.Visible;
         #endif
@@ -101,6 +103,8 @@ public partial class PageToolsTest
                     BtnMemoryOptimize.IsEnabled = true;
                     BtnMemoryOptimize.Text = Lang.Text("Tools.Test.Memory.Start");
                     TextMemoryResult.Text = Lang.Text("Tools.Test.Memory.Failed");
+                    ModFeedback.Error(Lang.Text("Tools.Test.Memory.Failed"));
+                    ModFeedback.Shake(BtnMemoryOptimize);
                 });
                 return;
             }
@@ -116,6 +120,15 @@ public partial class PageToolsTest
                     ? Lang.Text("Tools.Test.Memory.ResultNone")
                     : Lang.Text("Tools.Test.Memory.Result", ModMemoryOptimize.FormatBytes(released),
                         ModMemoryOptimize.FormatBytes(gained));
+
+                // 数字滚动 + 成功反馈
+                NumMemoryFreed.Value = Math.Round(released / 1024d / 1024d, 1);
+                if (released > 0)
+                {
+                    ModFeedback.Success(Lang.Text("Tools.Test.Memory.Success"));
+                    ModFeedback.SuccessPop(BtnMemoryOptimize);
+                    ModFeedback.SuccessGlow(BtnMemoryOptimize);
+                }
             });
         }, "Memory Optimize");
     }
@@ -887,5 +900,162 @@ public partial class PageToolsTest
     {
         SaveCacheDownloadFolder(sender, e);
         TextDownloadName_ValidateChanged(sender, e);
+    }
+
+    // —— 轮播入口：以抽屉展示实时状态与快捷操作 ——
+
+    private void CarouselQuick_Memory(object sender, MouseButtonEventArgs e) =>
+        ShowMemoryDrawer(sender as FrameworkElement);
+
+    private void BtnMemoryDetail_Click(object sender, EventArgs e) => ShowMemoryDrawer(sender as FrameworkElement);
+
+    private void CarouselQuick_Junk(object sender, MouseButtonEventArgs e) =>
+        ShowJunkDrawer(sender as FrameworkElement);
+
+    private void CarouselQuick_Shortcut(object sender, MouseButtonEventArgs e)
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock
+        {
+            Text = Lang.Text("Tools.Test.Carousel.Shortcut.Desc"),
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.8d
+        });
+        var button = CreateDrawerButton(Lang.Text("Tools.Test.Shortcut.Title"));
+        button.Click += (_, _) =>
+        {
+            ModFeedback.SuccessPop(button);
+            BtnCreateShortcut_Click(this, null!);
+        };
+        panel.Children.Add(button);
+        OpenDrawer(Lang.Text("Tools.Test.Carousel.Shortcut.Title"), panel, null, sender as FrameworkElement);
+    }
+
+    private void ShowMemoryDrawer(FrameworkElement? source = null)
+    {
+        var overview = new StackPanel();
+        overview.Children.Add(new TextBlock { Text = TextMemoryProcess.Text, TextWrapping = TextWrapping.Wrap });
+        overview.Children.Add(new TextBlock
+        {
+            Text = TextMemorySystem.Text,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0d, 8d, 0d, 0d),
+            Opacity = 0.75d
+        });
+
+        var actions = new StackPanel();
+        var optimize = CreateDrawerButton(Lang.Text("Tools.Test.Memory.Start"));
+        optimize.Click += (_, _) =>
+        {
+            ModFeedback.SuccessPop(optimize);
+            BtnMemoryOptimize_Click(this, null!);
+        };
+        actions.Children.Add(optimize);
+        actions.Children.Add(new TextBlock
+        {
+            Text = Lang.Text("Tools.Test.Memory.Description"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0d, 12d, 0d, 0d),
+            Opacity = 0.7d
+        });
+
+        OpenDrawer(Lang.Text("Tools.Test.Memory.Title"), overview, actions, source);
+    }
+
+    private void ShowJunkDrawer(FrameworkElement? source = null)
+    {
+        var overview = new StackPanel();
+        overview.Children.Add(new TextBlock { Text = TextJunkInfo.Text, TextWrapping = TextWrapping.Wrap });
+
+        var actions = new StackPanel();
+        var scan = CreateDrawerButton(Lang.Text("Tools.Test.Junk.Scan"));
+        scan.Click += (_, _) =>
+        {
+            ModFeedback.SuccessPop(scan);
+            BtnScanJunk_Click(this, null!);
+        };
+        var clean = CreateDrawerButton(Lang.Text("Tools.Test.Junk.Clean"));
+        clean.Margin = new Thickness(0d, 8d, 0d, 0d);
+        clean.Click += (_, _) =>
+        {
+            ModFeedback.SuccessPop(clean);
+            BtnCleanJunk_Click(this, null!);
+        };
+        actions.Children.Add(scan);
+        actions.Children.Add(clean);
+
+        OpenDrawer(Lang.Text("Tools.Test.Junk.Title"), overview, actions, source);
+    }
+
+    private MyButton CreateDrawerButton(string text) => new()
+    {
+        Text = text,
+        Height = 32d,
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Padding = new Thickness(16d, 0d, 16d, 0d)
+    };
+
+    /// <summary>打开右侧抽屉，内部用分段条在「概览 / 操作」之间切换。</summary>
+    private void OpenDrawer(string title, UIElement overview, UIElement? actions = null,
+        FrameworkElement? source = null)
+    {
+        var root = new StackPanel();
+
+        // 顶部图标：切换「概览 / 操作」时形变，配合下方内容过渡
+        var icon = new PCL.Core.UI.Controls.SvgIcon.SvgIcon
+        {
+            Icon = "lucide/gauge",
+            Width = 18d,
+            Height = 18d,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0d, 0d, 0d, 10d)
+        };
+        MyMotion.SetIconMorph(icon, true);
+        root.Children.Add(icon);
+
+        var switcher = new MySegmentedStrip
+        {
+            Margin = new Thickness(0d, 0d, 0d, 14d),
+            Labels = Lang.Text("Tools.Test.Drawer.Overview") + "|" + Lang.Text("Tools.Test.Drawer.Actions"),
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        var body = new ContentControl { Content = overview, Focusable = false };
+
+        // 先用骨架屏占位，短暂延迟后换成真实内容，同时淡入
+        var skeleton = new StackPanel();
+        for (var i = 0; i < 3; i++)
+            skeleton.Children.Add(new MySkeleton
+            {
+                Height = 13d,
+                Margin = new Thickness(0d, 0d, 0d, 10d),
+                Width = i == 2 ? 132d : double.NaN,
+                HorizontalAlignment = i == 2 ? HorizontalAlignment.Left : HorizontalAlignment.Stretch
+            });
+        body.Content = skeleton;
+        ModAnimation.AniStart(
+            ModAnimation.AaCode(() =>
+            {
+                body.Content = overview;
+                if (overview is FrameworkElement element)
+                    ModAnimation.AniStart(ModMotion.FadeIn(element, ModMotion.Base));
+            }, 280), "drawer-skeleton");
+
+        switcher.SelectionChanged += (_, _) =>
+        {
+            var next = switcher.SelectedIndex == 0 ? overview : actions;
+            if (next is null)
+                return;
+            icon.Icon = switcher.SelectedIndex == 0 ? "lucide/gauge" : "lucide/wrench";
+            body.Content = next;
+            // 标签切换时内容错峰入场，避免生硬替换
+            if (next is Panel panel)
+                ModFeedback.Stagger(panel.Children.OfType<FrameworkElement>(), 28, 6d);
+            else if (next is FrameworkElement element)
+                ModAnimation.AniStart(ModMotion.FadeIn(element, ModMotion.Base), "drawer-body-fade");
+        };
+
+        root.Children.Add(switcher);
+        root.Children.Add(body);
+        ModMain.frmMain?.DrawerHost.Show(title, root, source);
     }
 }

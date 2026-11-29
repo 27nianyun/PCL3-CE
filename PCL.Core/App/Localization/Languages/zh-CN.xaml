@@ -3695,12 +3695,24 @@
     <sys:String x:Key="Tools.Test.ServerQuery.Title">瞅眼服务器</sys:String>
     <sys:String x:Key="Tools.Test.Title">百宝箱</sys:String>
 
+    <!-- Tools.Test.Carousel -->
+    <sys:String x:Key="Tools.Test.Carousel.Memory.Title">游戏卡顿？一键释放内存</sys:String>
+    <sys:String x:Key="Tools.Test.Carousel.Memory.Desc">回收工作集、清空托管堆，把被占住的内存还给系统。</sys:String>
+    <sys:String x:Key="Tools.Test.Carousel.Junk.Title">硬盘越用越满？深度清理</sys:String>
+    <sys:String x:Key="Tools.Test.Carousel.Junk.Desc">扫描崩溃报告、日志、旧版本原生库与启动器缓存，清理前先看清楚体积。</sys:String>
+    <sys:String x:Key="Tools.Test.Carousel.Shortcut.Title">给实例创建桌面快捷方式</sys:String>
+    <sys:String x:Key="Tools.Test.Carousel.Shortcut.Desc">带上版本隔离参数，双击直达指定实例，不用每次在启动器里翻。</sys:String>
+    <sys:String x:Key="Tools.Test.Drawer.Overview">概览</sys:String>
+    <sys:String x:Key="Tools.Test.Drawer.Actions">操作</sys:String>
+
     <!-- Tools.Test.Memory -->
 
     <sys:String x:Key="Tools.Test.Memory.Description">回收启动器自身占用的物理内存并归还给系统。该操作只作用于启动器进程，不会影响正在运行的游戏或其他程序。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Failed">优化失败，请查看日志了解详情。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Process">启动器当前占用：{0}</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Result">已释放 {0}，系统可用内存增加 {1}。</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Freed">本次释放</sys:String>
+    <sys:String x:Key="Tools.Test.Memory.Success">内存已优化</sys:String>
     <sys:String x:Key="Tools.Test.Memory.ResultNone">内存已经比较干净，没有可以释放的空间了。</sys:String>
     <sys:String x:Key="Tools.Test.Memory.Running">优化中……</sys:String>
     <sys:String x:Key="Tools.Test.Memory.RunningHint">正在回收内存，请稍候……</sys:String>

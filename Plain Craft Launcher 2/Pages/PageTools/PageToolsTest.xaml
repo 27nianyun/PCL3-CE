@@ -7,7 +7,52 @@
                    PanScroll="{Binding ElementName=PanBack}">
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
-            <local:MyCard Margin="0,15" Title="{DynamicResource Tools.Test.Title}">
+            <local:MyCarousel x:Name="CarouselQuick" Height="92" Margin="0,15,0,0" AutoPlay="True">
+                <Border CornerRadius="8" Padding="20,14" Cursor="Hand" MouseLeftButtonUp="CarouselQuick_Memory">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#1370F3" Offset="0" />
+                            <GradientStop Color="#4890F5" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Memory.Title}" FontWeight="Bold"
+                                   FontSize="14" Foreground="White" />
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Memory.Desc}" Margin="0,6,0,0"
+                                   FontSize="12" Foreground="#D9FFFFFF" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border CornerRadius="8" Padding="20,14" Cursor="Hand" MouseLeftButtonUp="CarouselQuick_Junk">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#0B5BCB" Offset="0" />
+                            <GradientStop Color="#1370F3" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Junk.Title}" FontWeight="Bold"
+                                   FontSize="14" Foreground="White" />
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Junk.Desc}" Margin="0,6,0,0"
+                                   FontSize="12" Foreground="#D9FFFFFF" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border CornerRadius="8" Padding="20,14" Cursor="Hand" MouseLeftButtonUp="CarouselQuick_Shortcut">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#343D4A" Offset="0" />
+                            <GradientStop Color="#5A6675" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Shortcut.Title}" FontWeight="Bold"
+                                   FontSize="14" Foreground="White" />
+                        <TextBlock Text="{DynamicResource Tools.Test.Carousel.Shortcut.Desc}" Margin="0,6,0,0"
+                                   FontSize="12" Foreground="#D9FFFFFF" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </local:MyCarousel>
+            <local:MyCard Margin="0,15" Title="{DynamicResource Tools.Test.Title}"
+                          local:MyMotion.Tilt="1" local:MyMotion.HoverLift="2" local:MyMotion.Ripple="True">
                 <WrapPanel Margin="25,40,21,5" ItemHeight="50">
                     <local:MyButton MinWidth="100" Text="{DynamicResource Tools.Test.Luck.Title}" Margin="0,0,15,15"
                                     Click="BtnLuck_Click" />
@@ -22,12 +67,15 @@
                                     Margin="0,0,15,15" Click="BtnLaunchCount_Click" />
                 </WrapPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Memory.Title}">
+            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Memory.Title}"
+                          local:MyMotion.Tilt="0.7" local:MyMotion.HoverLift="2" local:MyMotion.Ripple="True"
+                          local:MyMotion.HoverRevealTarget="{Binding ElementName=BtnMemoryDetail}">
                 <StackPanel Margin="25,40,25,20">
                     <TextBlock Text="{DynamicResource Tools.Test.Memory.Description}" TextWrapping="Wrap" />
                     <Grid Margin="0,15,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center" Margin="0,0,15,0">
@@ -35,15 +83,27 @@
                             <TextBlock x:Name="TextMemorySystem" Margin="0,4,0,0" Opacity="0.75" TextWrapping="Wrap" />
                             <TextBlock x:Name="TextMemoryResult" Margin="0,4,0,0" Opacity="0.75"
                                        TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,4,0,0" Opacity="0.75">
+                                <TextBlock Text="{DynamicResource Tools.Test.Memory.Freed}" VerticalAlignment="Bottom" />
+                                <local:MyNumberRoll x:Name="NumMemoryFreed" Margin="4,0,0,0" FontWeight="Bold"
+                                                    Format="0.0" Suffix=" MB" />
+                            </StackPanel>
                         </StackPanel>
                         <local:MyButton x:Name="BtnMemoryOptimize" Grid.Column="1" MinWidth="140"
                                         VerticalAlignment="Center" ColorType="Highlight"
+                                        local:MyMotion.Magnetic="4"
                                         Text="{DynamicResource Tools.Test.Memory.Start}"
                                         Click="BtnMemoryOptimize_Click" />
+                        <local:MyIconButton x:Name="BtnMemoryDetail" Grid.Column="2" Width="28" Height="28"
+                                            Margin="10,0,0,0" VerticalAlignment="Center"
+                                            SvgIcon="lucide/chevron-right"
+                                            ToolTip="{DynamicResource Tools.Test.Drawer.Overview}"
+                                            Click="BtnMemoryDetail_Click" />
                     </Grid>
                 </StackPanel>
             </local:MyCard>
-            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Junk.Title}">
+            <local:MyCard Margin="0,0,0,15" Title="{DynamicResource Tools.Test.Junk.Title}"
+                          local:MyMotion.Tilt="0.7" local:MyMotion.HoverLift="2" local:MyMotion.Ripple="True">
                 <StackPanel Margin="25,40,25,20">
                     <TextBlock Text="{DynamicResource Tools.Test.Junk.Description}" TextWrapping="Wrap" />
                     <TextBlock x:Name="TextJunkInfo" Margin="0,12,0,0" Opacity="0.75" TextWrapping="Wrap"

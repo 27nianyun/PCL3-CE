@@ -42,7 +42,7 @@
                           VerticalAlignment="Top"
                           Title="模组版本匹配" Check="PageCheck"
                           LogoScale="0.9"
-                          SvgIcon="lucide/scan-search" />
+                          SvgIcon="lucide/search" />
         <local:MyListItem x:Name="ItemModpackUpdate"
                           IsScaleAnimationEnabled="False"
                           Type="RadioBox" Tag="20"

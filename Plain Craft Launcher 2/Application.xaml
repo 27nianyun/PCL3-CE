@@ -86,6 +86,20 @@
             <SolidColorBrush x:Key="ColorBrushInfo">#000000</SolidColorBrush>
             <SolidColorBrush x:Key="ColorBrushDebug">#95a5a6</SolidColorBrush>
 
+            <!-- ToolTip：提示气泡淡入，避免硬生生弹出 -->
+            <Style TargetType="ToolTip">
+                <Style.Triggers>
+                    <EventTrigger RoutedEvent="ToolTip.Opened">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.35" To="1"
+                                                 Duration="0:0:0.16" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Style.Triggers>
+            </Style>
+
             <!-- Window -->
             <Style TargetType="{x:Type Window}" x:Key="MyWindow">
                 <Setter Property="Template">
@@ -602,6 +616,12 @@
                 <Setter Property="Grid.IsSharedSizeScope" Value="True" />
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="RenderTransformOrigin" Value="0.5,0" />
+                <Setter Property="RenderTransform">
+                    <Setter.Value>
+                        <ScaleTransform ScaleX="1" ScaleY="1" />
+                    </Setter.Value>
+                </Setter>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ContextMenu">
@@ -617,6 +637,23 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+                <Style.Triggers>
+                    <EventTrigger RoutedEvent="ContextMenu.Opened">
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.3" To="1"
+                                                 Duration="0:0:0.13" />
+                                <DoubleAnimation
+                                    Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                    From="0.92" To="1" Duration="0:0:0.16">
+                                    <DoubleAnimation.EasingFunction>
+                                        <BackEase Amplitude="0.3" EasingMode="EaseOut" />
+                                    </DoubleAnimation.EasingFunction>
+                                </DoubleAnimation>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </Style.Triggers>
             </Style>
             <!-- MenuItem -->
             <Style TargetType="local:MyMenuItem">

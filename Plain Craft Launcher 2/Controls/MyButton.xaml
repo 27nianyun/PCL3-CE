@@ -1,6 +1,8 @@
 <Border x:Class="PCL.MyButton"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PCL"
+        local:MyMotion.Ripple="True"
         FocusVisualStyle="{x:Null}" x:Name="PanBack"
         Focusable="True" UseLayoutRounding="False" SnapsToDevicePixels="False"
         Background="{StaticResource ColorBrushSemiTransparent}">
