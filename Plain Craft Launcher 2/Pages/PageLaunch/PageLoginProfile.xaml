@@ -39,13 +39,26 @@
 
     <local:MyCard Grid.Row="5" HorizontalAlignment="Center" x:Name="PanButtons" Opacity="10"
                   CornerRadius="5" Margin="0,0,4,0">
-        <StackPanel Orientation="Horizontal" Margin="10,3,0,3">
-            <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnNew"
-                                 Click="BtnNew_Click"
-                                 ToolTip="{DynamicResource Launch.Account.Profile.Create}" ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
+        <StackPanel Orientation="Horizontal" Margin="10,3,4,3">
+            <!-- 三种验证方式各自独立入口，不再依赖弹框选择 -->
+            <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnNewMs"
+                                Click="BtnNewMs_Click"
+                                ToolTip="{DynamicResource Launch.Account.Profile.CreateMicrosoft}" ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
                                 ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
                                 LogoScale="1.08"
-                                SvgIcon="lucide/user-plus" />
+                                SvgIcon="lucide/shield-check" />
+            <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnNewAuth"
+                                Click="BtnNewAuth_Click"
+                                ToolTip="{DynamicResource Launch.Account.Profile.CreateThirdParty}" ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
+                                ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
+                                LogoScale="1.08"
+                                SvgIcon="lucide/network" />
+            <local:MyIconButton Height="24" Margin="0,0.5,9,0" x:Name="BtnNewOffline"
+                                Click="BtnNewOffline_Click"
+                                ToolTip="{DynamicResource Launch.Account.Profile.CreateOffline}" ToolTipService.Placement="Center" ToolTipService.VerticalOffset="35"
+                                ToolTipService.HorizontalOffset="1" ToolTipService.InitialShowDelay="50"
+                                LogoScale="1.08"
+                                SvgIcon="lucide/link-2-off" />
         </StackPanel>
     </local:MyCard>
 

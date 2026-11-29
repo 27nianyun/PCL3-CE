@@ -1972,6 +1972,9 @@
     <sys:String x:Key="Launch.Account.Profile.ChangeAuthServerName">更改验证服务器名称</sys:String>
     <sys:String x:Key="Launch.Account.Profile.ChangeUuid">更改 UUID</sys:String>
     <sys:String x:Key="Launch.Account.Profile.CopyUuid">复制 UUID</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateMicrosoft">新建正版验证档案（Microsoft）</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateThirdParty">新建第三方验证档案（Authlib-Injector）</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateOffline">新建离线验证档案</sys:String>
     <sys:String x:Key="Launch.Account.Profile.Create">新建档案</sys:String>
     <sys:String x:Key="Launch.Account.Profile.Create.SelectAuthType.Title">新建档案 - 选择验证类型</sys:String>
     <sys:String x:Key="Launch.Account.Profile.CreateAndSelectHint">新建并选择一个档案以启动游戏</sys:String>

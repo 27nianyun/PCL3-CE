@@ -153,14 +153,20 @@ public partial class PageLoginProfile
             sender.Buttons = new[] { btnCopyUuid, btnDelete };
     }
 
-    // 创建档案
-    private void BtnNew_Click(object sender, EventArgs e)
+    // 创建档案（三种验证方式各自独立入口）
+    private void BtnNewMs_Click(object sender, EventArgs e)
     {
-        ModBase.RunInNewThread(() =>
-        {
-            ModProfile.CreateProfile();
-            ModBase.RunInUi(() => RefreshProfileList());
-        });
+        ModProfile.StartCreateProfile(ModLaunch.McLoginType.Ms);
+    }
+
+    private void BtnNewAuth_Click(object sender, EventArgs e)
+    {
+        ModProfile.StartCreateProfile(ModLaunch.McLoginType.Auth);
+    }
+
+    private void BtnNewOffline_Click(object sender, EventArgs e)
+    {
+        ModProfile.StartCreateProfile(ModLaunch.McLoginType.Legacy);
     }
 
     // 编辑 UUID

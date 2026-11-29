@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
@@ -335,25 +336,44 @@ public static class ModProfile
     #region 新建与编辑
 
     /// <summary>
-    ///     新建档案
+    ///     新建档案：弹出验证方式选择框，按选择结果进入对应登录页。
     /// </summary>
+    /// <remarks>
+    ///     界面上的「新建档案」按钮已改为三种验证方式各自独立入口（见 <see cref="StartCreateProfile" />），
+    ///     此方法保留为通用入口，供外部调用或后续扩展使用。
+    /// </remarks>
     public static void CreateProfile()
     {
         int? selectedAuthTypeNum = default; // 验证类型序号
+        List<IMyRadio> authTypeList = null;
         ModBase.RunInUiWait(() =>
         {
-            var authTypeList = _GetAvailableProfileSelection(true);
+            authTypeList = _GetAvailableProfileSelection(true);
+            ProfileLog($"新建档案弹框列出 {authTypeList.Count} 种验证方式：" +
+                       string.Join("、", authTypeList.OfType<MyListItem>().Select(i => i.Title)));
             selectedAuthTypeNum = ModMain.MyMsgBoxSelect(authTypeList, Lang.Text("Launch.Account.Profile.Create.SelectAuthType.Title"), Lang.Text("Common.Action.Continue"), Lang.Text("Common.Action.Cancel"));
         });
         if (selectedAuthTypeNum is null)
             return;
+        // 按序号取回对应的验证方式，序号越界时回退到离线，避免落到「不存在的选项」
+        var targetType = selectedAuthTypeNum.Value switch
+        {
+            0 => ModLaunch.McLoginType.Ms,
+            1 => ModLaunch.McLoginType.Auth,
+            _ => ModLaunch.McLoginType.Legacy
+        };
+        StartCreateProfile(targetType);
+    }
+
+    /// <summary>
+    ///     以指定验证方式开始新建档案，并切换到对应的登录页。
+    /// </summary>
+    /// <param name="type">验证方式：正版 / 第三方 / 离线。</param>
+    public static void StartCreateProfile(ModLaunch.McLoginType type)
+    {
+        ProfileLog($"开始新建档案，验证方式：{type}");
         isCreatingProfile = true;
-        if (selectedAuthTypeNum.HasValue && selectedAuthTypeNum.Value == 0) // 正版验证
-            ModBase.RunInUi(() => ModMain.frmLaunchLeft.RefreshPage(true, ModLaunch.McLoginType.Ms));
-        else if (selectedAuthTypeNum.HasValue && selectedAuthTypeNum.Value == 1) // 第三方验证
-            ModBase.RunInUi(() => ModMain.frmLaunchLeft.RefreshPage(true, ModLaunch.McLoginType.Auth));
-        else // 离线验证
-            ModBase.RunInUi(() => ModMain.frmLaunchLeft.RefreshPage(true, ModLaunch.McLoginType.Legacy));
+        ModBase.RunInUi(() => ModMain.frmLaunchLeft.RefreshPage(true, type));
     }
 
     private static List<IMyRadio> _GetAvailableProfileSelection(bool includeOfflineAndThirdParty) => includeOfflineAndThirdParty switch

@@ -1972,6 +1972,9 @@
     <sys:String x:Key="Launch.Account.Profile.ChangeAuthServerName">Change authentication server name</sys:String>
     <sys:String x:Key="Launch.Account.Profile.ChangeUuid">Change UUID</sys:String>
     <sys:String x:Key="Launch.Account.Profile.CopyUuid">Copy UUID</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateMicrosoft">New Microsoft account profile</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateThirdParty">New third-party profile (Authlib-Injector)</sys:String>
+    <sys:String x:Key="Launch.Account.Profile.CreateOffline">New offline profile</sys:String>
     <sys:String x:Key="Launch.Account.Profile.Create">New profile</sys:String>
     <sys:String x:Key="Launch.Account.Profile.Create.SelectAuthType.Title">New profile - Select login type</sys:String>
     <sys:String x:Key="Launch.Account.Profile.CreateAndSelectHint">Create and select a profile before launching the game</sys:String>
