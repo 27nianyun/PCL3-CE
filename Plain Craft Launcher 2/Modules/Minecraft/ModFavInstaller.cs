@@ -425,18 +425,23 @@ public static class ModFavInstaller
         var skipped = new List<string>();
         var alreadyInstalled = new List<string>();
 
-        foreach (var project in projects)
+        ModBase.RunInUi(() => HintService.Hint(
+            $"正在解析 {projects.Count} 个模组的版本信息，请稍候…", HintType.Info));
+
+        // 逐个项目请求文件列表比较慢，限制到 4 并发缩短等待；结果写回时加锁
+        var resultLock = new object();
+        Parallel.ForEach(projects, new ParallelOptions { MaxDegreeOfParallelism = 4 }, project =>
         {
             if (project.Type != ModComp.CompType.Mod)
             {
-                skipped.Add($"{project.RawName}（不是模组）");
-                continue;
+                lock (resultLock) skipped.Add($"{project.RawName}（不是模组）");
+                return;
             }
 
             if (installedProjects.Contains(project.Id))
             {
-                alreadyInstalled.Add(project.RawName);
-                continue;
+                lock (resultLock) alreadyInstalled.Add(project.RawName);
+                return;
             }
 
             List<ModComp.CompFile> files;
@@ -447,8 +452,8 @@ public static class ModFavInstaller
             catch (Exception ex)
             {
                 ModBase.Log(ex, $"[ModFav] 获取资源文件失败：{project.RawName}", ModBase.LogLevel.Debug);
-                skipped.Add($"{project.RawName}（获取文件列表失败）");
-                continue;
+                lock (resultLock) skipped.Add($"{project.RawName}（获取文件列表失败，可能是 CurseForge API Key 未配置）");
+                return;
             }
 
             var candidate = files
@@ -461,29 +466,32 @@ public static class ModFavInstaller
 
             if (candidate is null)
             {
-                skipped.Add($"{project.RawName}（没有适配 {minecraftVersion} 的版本）");
-                continue;
+                lock (resultLock) skipped.Add($"{project.RawName}（没有适配 {minecraftVersion} 的版本）");
+                return;
             }
 
             var fileName = ModComp.CompFileNameGet(project, candidate);
             if (installedFiles.Contains(fileName))
             {
-                alreadyInstalled.Add(project.RawName);
-                continue;
+                lock (resultLock) alreadyInstalled.Add(project.RawName);
+                return;
             }
 
-            mainDownloads.Add((fileName, candidate.ToNetFile(Path.Combine(modsFolder, fileName)), project.RawName));
-
             var source = project.FromCurseForge ? "CurseForge" : "Modrinth";
-            foreach (var dependencyId in candidate.Dependencies)
-                if (!string.IsNullOrWhiteSpace(dependencyId))
-                    dependencyReferences.Add(new ModDependencyReference
-                    {
-                        ProjectId = dependencyId,
-                        Source = source,
-                        IsRequired = true
-                    });
-        }
+            lock (resultLock)
+            {
+                mainDownloads.Add((fileName, candidate.ToNetFile(Path.Combine(modsFolder, fileName)),
+                    project.RawName));
+                foreach (var dependencyId in candidate.Dependencies)
+                    if (!string.IsNullOrWhiteSpace(dependencyId))
+                        dependencyReferences.Add(new ModDependencyReference
+                        {
+                            ProjectId = dependencyId,
+                            Source = source,
+                            IsRequired = true
+                        });
+            }
+        });
 
         // 自动补全必需前置（只装必要依赖，可选前置不打扰用户）
         var dependencyDownloads = new List<(string Filename, DownloadFile File)>();
