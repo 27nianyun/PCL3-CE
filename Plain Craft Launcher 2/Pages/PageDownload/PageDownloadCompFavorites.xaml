@@ -21,7 +21,10 @@
                                     <local:MyComboBox Margin="8,0,-1,0" VerticalAlignment="Center" Height="27"
                                                       x:Name="ComboTargetFav" MaxWidth="160" MinWidth="80"
                                                       DropDownWidthSync="False" />
-                                    <local:MyIconButton LogoScale="1.1" Margin="4,8,5,8" VerticalAlignment="Center"
+                                    <local:MyIconButton LogoScale="1.1" Margin="4,8,2,8" VerticalAlignment="Center"
+                                                        x:Name="Btn_ImportModpack"
+                                                        ToolTip="从整合包导入收藏" />
+                                    <local:MyIconButton LogoScale="1.1" Margin="2,8,5,8" VerticalAlignment="Center"
                                                         x:Name="Btn_ManageTargetFav"
                                                         ToolTip="{DynamicResource Download.Comp.Favorites.Manage}" />
                                 </StackPanel>
@@ -85,6 +88,10 @@
                                         Text="{DynamicResource Download.Comp.Favorites.Share}"
                                         LogoScale="1"
                                         SvgIcon="lucide/share-2" />
+                <local:MyIconTextButton x:Name="Btn_InstallToInstance"
+                                        Text="安装到实例"
+                                        LogoScale="0.9"
+                                        SvgIcon="lucide/gamepad-2" />
                 <local:MyIconTextButton x:Name="Btn_FavoritesDownload"
                                         Text="{DynamicResource Download.Comp.Favorites.Download}"
                                         LogoScale="1"

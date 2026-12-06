@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using PCL.Core.App.Localization;
 
 namespace PCL;
 
@@ -273,6 +274,28 @@ public partial class MyCompItem
         if (PanButtons.Opacity > 0d && Tag is ModComp.CompProject)
         {
             var project = (ModComp.CompProject)Tag;
+
+            // 只有一个收藏夹时直接收藏，少一次菜单点击；多收藏夹仍弹菜单供选择
+            if (ModComp.CompFavorites.FavoritesList.Count == 1)
+            {
+                var folder = ModComp.CompFavorites.FavoritesList[0];
+                if (folder.Favs.Contains(project.Id))
+                {
+                    HintService.Hint($"「{project.TranslatedName}」已在收藏夹「{folder.Name}」中。", HintType.Info);
+                }
+                else
+                {
+                    folder.Favs.Add(project.Id);
+                    ModComp.CompFavorites.Save();
+                    HintService.Hint(
+                        Lang.Text("Download.Comp.Detail.Favorites.Add", project.TranslatedName, folder.Name),
+                        HintType.Success);
+                }
+
+                RefreshFavoriteStatus();
+                return;
+            }
+
             ModComp.CompFavorites.ShowMenu(project, (UIElement)sender, () => RefreshFavoriteStatus());
         }
     }

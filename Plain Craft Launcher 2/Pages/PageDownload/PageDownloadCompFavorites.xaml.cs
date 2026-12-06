@@ -1,3 +1,5 @@
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -7,6 +9,7 @@ using System.Windows.Media;
 using PCL.Core.UI;
 using PCL.Network;
 using PCL.Network.Loaders;
+using PCL.Core.App;
 using PCL.Core.App.Localization;
 
 namespace PCL;
@@ -32,6 +35,8 @@ public partial class PageDownloadCompFavorites
             // 到 MyIconButton 就不行了，死活跑不了，也不知道是不是漏了什么依赖属性没写
             Btn_ManageTargetFav.SvgIcon = "lucide/settings";
             Btn_ManageTargetFav.Click += Manage_Click;
+            Btn_ImportModpack.SvgIcon = "lucide/package-plus";
+            Btn_ImportModpack.Click += Btn_ImportModpack_Click;
         }
         // Handles
         Load.StateChanged += Load_State;
@@ -39,6 +44,7 @@ public partial class PageDownloadCompFavorites
         Btn_SelectCancel.Click += Btn_SelectCancel_Clicked;
         Btn_FavoritesShare.Click += Btn_FavoritesShare_Clicked;
         Btn_FavoritesDownload.Click += Btn_FavoritesDownload_Clicked;
+        Btn_InstallToInstance.Click += Btn_InstallToInstance_Click;
         ComboTargetFav.SelectionChanged += ComboTargetFav_Selected;
         HintGetFail.MouseLeftButtonDown += HintGetFail_MouseLeftButtonDown;
         PanSearchBox.TextChanged += SearchRun;
@@ -482,6 +488,120 @@ public partial class PageDownloadCompFavorites
                 userSummary: Lang.Text("Download.Comp.Favorites.Error.OperationFailed"));
         }
     }
+
+    #region 整合包导入与安装到实例
+
+    /// <summary>
+    ///     从一个整合包压缩包里读出模组清单，识别成资源项目后写入收藏夹。
+    ///     支持 Modrinth（.mrpack）、CurseForge 整合包，以及只有 mods 文件夹的普通整合包（按文件哈希反查）。
+    /// </summary>
+    private void Btn_ImportModpack_Click(object sender, EventArgs e)
+    {
+        var file = SystemDialogs.SelectFile("整合包文件|*.zip;*.mrpack|所有文件|*.*", "从整合包导入收藏");
+        if (string.IsNullOrWhiteSpace(file)) return;
+
+        HintService.Hint("正在读取整合包里的模组清单…", HintType.Info);
+        ModBase.RunInNewThread(() =>
+        {
+            ModFavInstaller.ModpackScanResult scan;
+            try
+            {
+                scan = ModFavInstaller.Scan(file);
+            }
+            catch (Exception ex)
+            {
+                ModBase.Log(ex, "扫描整合包失败", ModBase.LogLevel.Hint);
+                ModBase.RunInUi(() => HintService.Hint("读取整合包失败：" + ex.Message, HintType.Error));
+                return;
+            }
+
+            ModBase.RunInUi(() => ApplyModpackScan(scan));
+        }, "ModpackFavScan");
+    }
+
+    private void ApplyModpackScan(ModFavInstaller.ModpackScanResult scan)
+    {
+        if (scan.ModFileCount == 0)
+        {
+            HintService.Hint("这个压缩包里没有找到 mods 文件夹，可能并不是整合包。", HintType.Error);
+            return;
+        }
+
+        if (!scan.HasAny)
+        {
+            HintService.Hint($"找到 {scan.ModFileCount} 个模组，但都没能对应到资源站项目，无法加入收藏。", HintType.Error);
+            return;
+        }
+
+        var summary = new StringBuilder();
+        summary.AppendLine("整合包：" + scan.PackName);
+        summary.AppendLine("格式：" + scan.Format +
+                           (string.IsNullOrWhiteSpace(scan.MinecraftVersion) ? "" : "　" + scan.MinecraftVersion) +
+                           (string.IsNullOrWhiteSpace(scan.Loader) ? "" : " / " + scan.Loader));
+        summary.AppendLine(
+            $"模组文件 {scan.ModFileCount} 个，识别到 {scan.ProjectIds.Count} 个项目" +
+            $"（Modrinth {scan.ModrinthCount}、CurseForge {scan.CurseForgeCount}）。");
+        if (scan.UnrecognizedFiles.Count > 0)
+            summary.AppendLine($"另有 {scan.UnrecognizedFiles.Count} 个文件无法识别：" +
+                               string.Join("、", scan.UnrecognizedFiles.Take(3)) +
+                               (scan.UnrecognizedFiles.Count > 3 ? " 等" : ""));
+        if (scan.CurseForgeCount > 0 && string.IsNullOrWhiteSpace(Secrets.CurseForgeAPIKey))
+            summary.AppendLine($"注意：当前没有配置 CurseForge API Key，其中 {scan.CurseForgeCount} 个 CurseForge 项目在收藏页可能无法显示详情或下载。");
+        summary.AppendLine();
+        summary.Append("把这些项目加入收藏夹吗？之后可以在收藏页勾选它们，一键安装到任意实例。");
+
+        if (ModMain.MyMsgBox(summary.ToString(), "从整合包导入收藏", "加入收藏", "取消") != 1) return;
+
+        var folderName = "整合包：" + (string.IsNullOrWhiteSpace(scan.PackName)
+            ? Path.GetFileNameWithoutExtension(scan.FilePath)
+            : scan.PackName);
+        var (folder, added) = ModFavInstaller.ImportToFavorites(scan, folderName);
+        RefreshFavTargets();
+        foreach (MyComboBoxItem item in ComboTargetFav.Items)
+            if (string.Equals(item.Tag?.ToString(), folder.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                ComboTargetFav.SelectedItem = item;
+                break;
+            }
+
+        HintService.Hint($"已向「{folder.Name}」加入 {added} 个模组收藏。", HintType.Success);
+    }
+
+    /// <summary>把勾选的收藏模组安装到指定实例，自动补全必需前置。</summary>
+    private void Btn_InstallToInstance_Click(object sender, ModBase.RouteEventArgs e)
+    {
+        var projects = compItemList
+            .Where(item => item.Checked && item.Tag is ModComp.CompProject)
+            .Select(item => (ModComp.CompProject)item.Tag)
+            .Where(project => project.Type == ModComp.CompType.Mod)
+            .ToList();
+        if (projects.Count == 0)
+        {
+            HintService.Hint("请先勾选要安装的模组（只能安装「模组」类型的收藏）。", HintType.Error);
+            return;
+        }
+
+        var instance = ModFavInstaller.PickInstance("选择要把这些模组装进哪个实例");
+        if (instance is null) return;
+
+        ModBase.RunInNewThread(() =>
+        {
+            try
+            {
+                ModFavInstaller.InstallToInstance(projects, instance);
+            }
+            catch (Exception ex)
+            {
+                ModBase.Log(ex, "安装收藏模组失败", ModBase.LogLevel.Hint);
+                ModBase.RunInUi(() => HintService.Hint("安装失败：" + ex.Message, HintType.Error));
+            }
+        }, "ModFavInstall");
+
+        Items_SetSelectAll(false);
+        RefreshBar();
+    }
+
+    #endregion
 
     private void Btn_FavoritesDownload_Clicked(object sender, ModBase.RouteEventArgs e)
     {
