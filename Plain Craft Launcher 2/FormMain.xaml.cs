@@ -1535,6 +1535,9 @@ public partial class FormMain
         ToolsDependency = 18,
         ToolsFavorites = 19,
         ToolsModpackUpdate = 20,
+        ToolsGithub = 21,
+        ToolsMcSource = 22,
+        ToolsAiCraft = 23,
 
         VersionOverall = 0,
         VersionSetup = 1,

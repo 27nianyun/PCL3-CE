@@ -1,0 +1,92 @@
+<local:MyPageRight x:Class="PCL.PageToolsMcSource"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:local="clr-namespace:PCL"
+                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                   mc:Ignorable="d"
+                   PanScroll="{Binding ElementName=PanBack}">
+    <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
+        <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
+
+            <local:MyCard Margin="0,15" Title="生成 Minecraft 源代码">
+                <StackPanel Margin="25,40,25,20">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,14" FontSize="13"
+                               Foreground="{DynamicResource ColorBrushGray3}"
+                               Text="在你自己的电脑上把指定版本的 Minecraft 反编译成可读的 Java 源码，使用 Mojang 官方映射，类名与方法名与开发时一致。源码只保存在本机，供学习与写模组时查阅；首次生成需要下载游戏文件，通常要几分钟。" />
+
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="游戏版本" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
+                        <local:MyComboBox x:Name="ComboVersion" Grid.Column="1" Height="32" MinWidth="160" />
+                        <local:MyButton x:Name="BtnGenerate" Grid.Column="2" MinWidth="120" Text="生成源码" ColorType="Highlight"
+                                        Margin="10,0,0,0" Click="BtnGenerate_Click" />
+                        <local:MyButton x:Name="BtnStop" Grid.Column="3" MinWidth="90" Text="停止" Margin="10,0,0,0"
+                                        IsEnabled="False" Click="BtnStop_Click" />
+                    </Grid>
+
+                    <WrapPanel Margin="0,0,0,12">
+                        <local:MyButton x:Name="BtnOpenFolder" MinWidth="150" Text="打开源码目录" Margin="0,0,12,0"
+                                        Click="BtnOpenFolder_Click" />
+                        <local:MyButton x:Name="BtnOnline" MinWidth="180" Text="在浏览器中在线查看" Click="BtnOnline_Click" />
+                    </WrapPanel>
+
+                    <TextBlock x:Name="LabStatus" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <Border Background="{DynamicResource ColorBrushBg0}" CornerRadius="4" Padding="10,6" Margin="0,0,0,8"
+                            Visibility="Collapsed" x:Name="PanLog">
+                        <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto">
+                            <TextBlock x:Name="LabLog" FontFamily="Consolas" FontSize="12" TextWrapping="NoWrap" />
+                        </ScrollViewer>
+                    </Border>
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="浏览源码" CanSwap="True">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="搜索类名" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
+                        <local:MyTextBox x:Name="TextSearch" Grid.Column="1" MaxLength="120" HintText="例如 Player、Minecraft、BlockBehavior"
+                                         TextChanged="TextSearch_TextChanged" />
+                        <TextBlock x:Name="LabCount" Grid.Column="2" VerticalAlignment="Center" FontSize="13" Margin="12,0,0,0"
+                                   Foreground="{DynamicResource ColorBrushGray3}" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="280" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Border Background="{DynamicResource ColorBrushBg1}" CornerRadius="4" Height="460" Margin="0,0,12,0">
+                            <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="PanClasses" Margin="6,4" />
+                            </local:MyScrollViewer>
+                        </Border>
+                        <DockPanel Grid.Column="1" LastChildFill="True">
+                            <TextBlock x:Name="LabClass" DockPanel.Dock="Top" FontSize="13" Margin="0,0,0,6"
+                                       Foreground="{DynamicResource ColorBrushGray3}" TextTrimming="CharacterEllipsis" />
+                            <Border Background="{DynamicResource ColorBrushBg1}" CornerRadius="4" Height="460">
+                                <RichTextBox x:Name="ViewSource" IsReadOnly="True" BorderThickness="0" Background="Transparent"
+                                             Foreground="{DynamicResource ColorBrush1}" FontFamily="Consolas" FontSize="12.5"
+                                             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                             Padding="10,8" SelectionBrush="{DynamicResource ColorBrushBg0}">
+                                    <FlowDocument x:Name="DocSource" PagePadding="0" />
+                                </RichTextBox>
+                            </Border>
+                        </DockPanel>
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
+
+        </StackPanel>
+    </local:MyScrollViewer>
+</local:MyPageRight>

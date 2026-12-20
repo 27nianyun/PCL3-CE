@@ -227,6 +227,10 @@ public partial class PageToolsFavorites
         RefreshFavorites();
     }
 
+    /// <summary>链接收藏并入「收藏与预设」入口后，从这里回到预设页面。</summary>
+    private void BtnBackPreset_Click(object sender, MouseButtonEventArgs e) =>
+        ModMain.frmToolsLeft.PageChange(FormMain.PageSubType.ToolsPreset);
+
     private void BtnRefreshFavorites_Click(object sender, MouseButtonEventArgs e)
     {
         RefreshInstances();

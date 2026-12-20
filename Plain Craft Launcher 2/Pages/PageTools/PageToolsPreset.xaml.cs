@@ -244,6 +244,10 @@ public partial class PageToolsPreset
         HintService.Hint($"已将 {count} 个模组应用到 {inst.Name}。", HintType.Success);
     }
 
+    /// <summary>预设与链接收藏合并为一个入口「收藏与预设」。</summary>
+    private void BtnLinkFavorites_Click(object sender, MouseButtonEventArgs e) =>
+        ModMain.frmToolsLeft.PageChange(FormMain.PageSubType.ToolsFavorites);
+
     private void DeletePreset(string name)
     {
         var r = ModMain.MyMsgBox($"确定删除预设「{name}」吗？", "删除预设", button2: "删除", button3: "取消");

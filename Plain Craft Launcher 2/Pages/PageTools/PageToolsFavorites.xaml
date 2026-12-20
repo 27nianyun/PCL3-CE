@@ -10,6 +10,12 @@
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
 
+            <WrapPanel Margin="0,15,0,0">
+                <local:MyButton x:Name="BtnBackPreset" MinWidth="160" Height="30" Text="返回：预设与收藏夹" Click="BtnBackPreset_Click" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" Foreground="{DynamicResource ColorBrushGray3}"
+                           Text="这里保存按网址记录的收藏；从网上搜索并收藏的项目在「下载 → 收藏」里。" />
+            </WrapPanel>
+
             <local:MyCard Margin="0,15" Title="添加收藏">
                 <StackPanel Margin="25,40,25,20">
                     <TextBlock TextWrapping="Wrap" Margin="0,0,0,14" FontSize="13"

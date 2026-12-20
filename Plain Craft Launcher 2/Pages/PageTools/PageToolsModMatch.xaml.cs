@@ -204,6 +204,10 @@ public partial class PageToolsModMatch
         SymbioTools.OpenFolder(folder);
     }
 
+    /// <summary>「模组体检」的另一半：查看模组之间的依赖关系。</summary>
+    private void BtnDependencyGraph_Click(object sender, MouseButtonEventArgs e) =>
+        ModMain.frmToolsLeft.PageChange(FormMain.PageSubType.ToolsDependency);
+
     private void BtnOnlyMismatch_Click(object sender, MouseButtonEventArgs e)
     {
         _onlyMismatch = !_onlyMismatch;

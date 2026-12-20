@@ -31,7 +31,9 @@
                         <local:MyButton x:Name="BtnOnlyMissing" MinWidth="120" Text="只看缺失前置"
                                         Margin="0,0,12,0" Click="BtnOnlyMissing_Click" />
                         <local:MyButton x:Name="BtnOpenMods" MinWidth="120" Text="打开 mods 目录"
-                                        Click="BtnOpenMods_Click" />
+                                        Margin="0,0,12,0" Click="BtnOpenMods_Click" />
+                        <local:MyButton x:Name="BtnVersionMatch" MinWidth="150" Text="检查版本是否匹配"
+                                        Click="BtnVersionMatch_Click" />
                         <local:MyButton x:Name="BtnGraph" MinWidth="130" Text="显示关系图"
                                         Margin="12,0,12,0" Click="BtnGraph_Click" />
                         <local:MyButton x:Name="BtnResetGraph" MinWidth="110" Text="重置布局"

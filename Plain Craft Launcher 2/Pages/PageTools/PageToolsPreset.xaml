@@ -9,6 +9,12 @@
     <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
         <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
 
+            <WrapPanel Margin="0,15,0,0">
+                <local:MyButton x:Name="BtnLinkFavorites" MinWidth="170" Height="30" Text="链接收藏（按网址记录）" Click="BtnLinkFavorites_Click" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Margin="12,0,0,0" Foreground="{DynamicResource ColorBrushGray3}"
+                           Text="预设保存的是一组模组文件；网上搜到并收藏的项目在「下载 → 收藏」，按网址记的收藏点左侧按钮。" />
+            </WrapPanel>
+
             <!-- 创建预设 -->
             <local:MyCard Margin="0,15" Title="创建 / 管理预设">
                 <StackPanel Margin="25,40,25,20">

@@ -1,0 +1,78 @@
+<local:MyPageRight x:Class="PCL.PageToolsGithub"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:local="clr-namespace:PCL"
+                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                   mc:Ignorable="d"
+                   PanScroll="{Binding ElementName=PanBack}">
+    <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
+        <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
+
+            <local:MyCard Margin="0,15" Title="从 GitHub 安装模组">
+                <StackPanel Margin="25,40,25,20">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,14" FontSize="13"
+                               Foreground="{DynamicResource ColorBrushGray3}"
+                               Text="粘贴 GitHub 仓库主页、Release 页面或 jar 直链。启动器会按所选实例的游戏版本与加载器挑出最合适的文件；如果作者没有标注适配版本，会自动取最新的可用 jar。" />
+
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="安装到实例" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
+                        <local:MyComboBox x:Name="ComboInstance" Grid.Column="1" Height="32" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="仓库链接" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
+                        <local:MyTextBox x:Name="TextRepo" Grid.Column="1" MaxLength="400"
+                                         HintText="例如 https://github.com/CaffeineMC/sodium 或 CaffeineMC/sodium" />
+                        <local:MyButton x:Name="BtnFetch" Grid.Column="2" MinWidth="110" Text="解析" ColorType="Highlight"
+                                        Margin="10,0,0,0" Click="BtnFetch_Click" />
+                    </Grid>
+
+                    <WrapPanel Margin="0,0,0,12">
+                        <local:MyCheckBox x:Name="CheckAutoBoost" Height="30" Checked="True"
+                                          Text="自动加速（优先 Watt Toolkit，未加速时走镜像）" Margin="0,0,20,0" />
+                        <local:MyButton x:Name="BtnSource" MinWidth="190" Height="30" Text="下载源码并提取 jar" Click="BtnSource_Click" />
+                    </WrapPanel>
+
+                    <TextBlock x:Name="LabStatus" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <StackPanel x:Name="PanAssets" />
+                    <TextBlock x:Name="LabJarInfo" FontSize="13" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+
+                    <WrapPanel Margin="0,10,0,0">
+                        <local:MyButton x:Name="BtnInstall" MinWidth="200" Text="下载并安装到 mods" ColorType="Highlight"
+                                        IsEnabled="False" Margin="0,0,12,0" Click="BtnInstall_Click" />
+                        <local:MyButton x:Name="BtnSearchModrinth" MinWidth="220" Text="到下载页搜索这个模组" Visibility="Collapsed"
+                                        Margin="0,0,12,0" Click="BtnSearchModrinth_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="下载加速（Watt Toolkit）">
+                <StackPanel Margin="25,40,25,20">
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,10" FontSize="13"
+                               Foreground="{DynamicResource ColorBrushGray3}"
+                               Text="Watt Toolkit（原 Steam++）可以把 GitHub 的下载指向本机代理，是国内访问 GitHub 最常用的加速方式。开启后本页的解析与下载会自动走加速；没有开启时，下载会改走公共镜像。" />
+                    <TextBlock x:Name="LabWatt" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <WrapPanel>
+                        <local:MyButton x:Name="BtnWattLaunch" MinWidth="170" Text="启动 Watt Toolkit" Margin="0,0,12,0"
+                                        Click="BtnWattLaunch_Click" />
+                        <local:MyButton x:Name="BtnWattRefresh" MinWidth="130" Text="重新检测" Margin="0,0,12,0"
+                                        Click="BtnWattRefresh_Click" />
+                        <local:MyButton x:Name="BtnWattSite" MinWidth="150" Text="获取 Watt Toolkit" Click="BtnWattSite_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+
+        </StackPanel>
+    </local:MyScrollViewer>
+</local:MyPageRight>

@@ -26,6 +26,9 @@ public partial class PageToolsLeft
     private PageToolsDependency? frmDependency;
     private PageToolsFavorites? frmFavorites;
     private PageToolsModpackUpdate? frmModpackUpdate;
+    private PageToolsGithub? frmGithub;
+    private PageToolsMcSource? frmMcSource;
+    private PageToolsAiCraft? frmAiCraft;
 
     public PageToolsLeft()
     {
@@ -229,6 +232,21 @@ public partial class PageToolsLeft
             {
                 frmModpackUpdate ??= new PageToolsModpackUpdate();
                 return frmModpackUpdate;
+            }
+            case FormMain.PageSubType.ToolsGithub:
+            {
+                frmGithub ??= new PageToolsGithub();
+                return frmGithub;
+            }
+            case FormMain.PageSubType.ToolsMcSource:
+            {
+                frmMcSource ??= new PageToolsMcSource();
+                return frmMcSource;
+            }
+            case FormMain.PageSubType.ToolsAiCraft:
+            {
+                frmAiCraft ??= new PageToolsAiCraft();
+                return frmAiCraft;
             }
             default:
             {

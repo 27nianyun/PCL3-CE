@@ -52,6 +52,10 @@ public partial class PageToolsDependency
 
     private void BtnAnalyze_Click(object sender, MouseButtonEventArgs e) => Analyze();
 
+    /// <summary>「模组体检」的另一半：逐个模组核对游戏版本。两个页面共用一个导航入口。</summary>
+    private void BtnVersionMatch_Click(object sender, ModBase.RouteEventArgs e) =>
+        ModMain.frmToolsLeft.PageChange(FormMain.PageSubType.ToolsModMatch);
+
     private void BtnOnlyMissing_Click(object sender, MouseButtonEventArgs e)
     {
         _onlyMissing = !_onlyMissing;

@@ -1,0 +1,167 @@
+<local:MyPageRight x:Class="PCL.PageToolsAiCraft"
+                   xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                   xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                   xmlns:local="clr-namespace:PCL"
+                   xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                   xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                   mc:Ignorable="d"
+                   PanScroll="{Binding ElementName=PanBack}">
+    <local:MyScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" x:Name="PanBack">
+        <StackPanel x:Name="PanMain" Margin="25,10" Grid.IsSharedSizeScope="True">
+
+            <local:MyCard Margin="0,15" Title="先选一种：数据包、模组还是整合包？">
+                <StackPanel Margin="25,40,25,20">
+                    <WrapPanel Margin="0,0,0,12">
+                        <local:MyRadioBox x:Name="RadioDataPack" Text="数据包" Checked="True" MinWidth="130" Height="30"
+                                          Changed="Kind_Changed" />
+                        <local:MyRadioBox x:Name="RadioMod" Text="模组（源码工程）" MinWidth="170" Height="30" Changed="Kind_Changed" />
+                        <local:MyRadioBox x:Name="RadioModPack" Text="整合包（模组清单）" MinWidth="190" Height="30" Changed="Kind_Changed" />
+                    </WrapPanel>
+
+                    <Border Background="{DynamicResource ColorBrushBg1}" CornerRadius="4" Padding="14,10" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock x:Name="LabKindTitle" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource ColorBrush1}" />
+                            <TextBlock x:Name="LabKindDesc" FontSize="13" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ColorBrush1}" />
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock FontSize="13" FontWeight="SemiBold" Margin="0,2,0,6" Foreground="{DynamicResource ColorBrush1}"
+                               Text="三者对比" />
+                    <Grid x:Name="GridCompare" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="96" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                    </Grid>
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="描述你想要的功能">
+                <StackPanel Margin="25,40,25,20">
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="目标实例" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
+                        <local:MyComboBox x:Name="ComboInstance" Grid.Column="1" Height="32" Margin="0,0,12,0"
+                                          SelectionChanged="ComboInstance_Changed" />
+                        <TextBlock x:Name="LabInstance" Grid.Column="2" VerticalAlignment="Center" FontSize="12"
+                                   Foreground="{DynamicResource ColorBrushGray3}" />
+                    </Grid>
+
+                    <local:MyTextBox x:Name="TextPrompt" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="110" MaxHeight="220"
+                                     VerticalContentAlignment="Top" Padding="8,6" FontSize="13" MaxLength="4000"
+                                     HintText="例如：想要一个「每 10 分钟在玩家身边召唤一次流星雨」的数据包；或：帮我配一个 1.20.1 Fabric 的轻量科技整合包，机器是 8G 内存。" />
+
+                    <WrapPanel Margin="0,10,0,0">
+                        <local:MyButton x:Name="BtnAttach" MinWidth="190" Text="添加图片 / 视频 / 文件" Margin="0,0,12,0"
+                                        Click="BtnAttach_Click" />
+                        <local:MyButton x:Name="BtnClearAttach" MinWidth="110" Text="清空附件" Margin="0,0,12,0"
+                                        Click="BtnClearAttach_Click" />
+                        <local:MyButton x:Name="BtnGenerate" MinWidth="140" Text="开始生成" ColorType="Highlight" Click="BtnGenerate_Click" />
+                    </WrapPanel>
+                    <TextBlock x:Name="LabAttachments" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+
+                    <TextBlock x:Name="LabProgress" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"
+                               Foreground="{DynamicResource ColorBrush1}" />
+
+                    <Border Background="{DynamicResource ColorBrushBg1}" CornerRadius="4" Padding="14,10" Margin="0,10,0,0"
+                            Visibility="Collapsed" x:Name="PanResult">
+                        <StackPanel>
+                            <TextBlock x:Name="LabResultTitle" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ColorBrush1}" />
+                            <TextBlock x:Name="LabResultSummary" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,6"
+                                       Foreground="{DynamicResource ColorBrush1}" />
+                            <TextBlock x:Name="LabResultNotes" FontSize="12.5" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource ColorBrushGray3}" />
+
+                            <StackPanel x:Name="PanDataPack" Visibility="Collapsed" Margin="0,10,0,0">
+                                <TextBlock Text="数据包属于某个存档。选择要放进去的存档（进入该存档后执行 /reload 即可生效）："
+                                           FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource ColorBrushGray3}" />
+                                <WrapPanel>
+                                    <local:MyComboBox x:Name="ComboWorld" Height="30" MinWidth="200" Margin="0,0,12,0" />
+                                    <local:MyButton x:Name="BtnInstallDataPack" MinWidth="150" Text="安装到存档" ColorType="Highlight"
+                                                    Margin="0,0,12,0" Click="BtnInstallDataPack_Click" />
+                                    <local:MyButton x:Name="BtnExportDataPack" MinWidth="120" Text="导出为 zip" Click="BtnExportDataPack_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PanMod" Visibility="Collapsed" Margin="0,10,0,0">
+                                <TextBlock Text="AI 写出的是完整的源码工程。用 IDEA 或 VS Code 打开后执行 gradlew build 即可得到 jar（需要 JDK 17+ 与 Gradle）。"
+                                           FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6" Foreground="{DynamicResource ColorBrushGray3}" />
+                                <WrapPanel>
+                                    <local:MyButton x:Name="BtnWriteMod" MinWidth="160" Text="写入源码工程" ColorType="Highlight"
+                                                    Margin="0,0,12,0" Click="BtnWriteMod_Click" />
+                                    <local:MyButton x:Name="BtnOpenMod" MinWidth="150" Text="打开工程目录" IsEnabled="False"
+                                                    Click="BtnOpenMod_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <StackPanel x:Name="PanModPack" Visibility="Collapsed" Margin="0,10,0,0">
+                                <TextBlock x:Name="LabMods" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,6"
+                                           Foreground="{DynamicResource ColorBrush1}" />
+                                <local:MyButton x:Name="BtnInstallModPack" MinWidth="200" Text="安装全部到实例（自动补前置）"
+                                                ColorType="Highlight" HorizontalAlignment="Left" Click="BtnInstallModPack_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </local:MyCard>
+
+            <local:MyCard Margin="0,0,0,15" Title="模型设置" CanSwap="True">
+                <StackPanel Margin="25,40,25,20">
+                    <WrapPanel Margin="0,0,0,10">
+                        <local:MyRadioBox x:Name="RadioCustom" Text="自己的 API（OpenAI 兼容）" Checked="True" MinWidth="230" Height="28"
+                                          Changed="Provider_Changed" />
+                        <local:MyRadioBox x:Name="RadioDsh" Text="DSH 本机网关（可用 dsh-freetoken 免费额度）" MinWidth="320" Height="28"
+                                          Changed="Provider_Changed" />
+                    </WrapPanel>
+                    <TextBlock x:Name="LabProviderHint" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="200" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="接口地址" VerticalAlignment="Center" FontSize="13" />
+                        <local:MyTextBox x:Name="TextBaseUrl" Grid.Column="1" Height="30" Margin="0,0,12,0" />
+                        <TextBlock Text="模型" Grid.Column="2" VerticalAlignment="Center" FontSize="13" />
+                        <local:MyTextBox x:Name="TextModel" Grid.Column="3" Height="30" />
+                    </Grid>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="90" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="密钥" VerticalAlignment="Center" FontSize="13" />
+                        <PasswordBox x:Name="BoxKey" Grid.Column="1" Height="30" Padding="8,4" FontSize="13"
+                                     Background="{DynamicResource ColorBrushBg1}" BorderThickness="0" Foreground="{DynamicResource ColorBrush1}"
+                                     CaretBrush="{DynamicResource ColorBrush1}" VerticalContentAlignment="Center" />
+                    </Grid>
+                    <WrapPanel>
+                        <local:MyButton x:Name="BtnSaveSettings" MinWidth="110" Text="保存设置" Margin="0,0,12,0" Click="BtnSaveSettings_Click" />
+                        <local:MyButton x:Name="BtnTestSettings" MinWidth="110" Text="测试连接" Click="BtnTestSettings_Click" />
+                    </WrapPanel>
+                </StackPanel>
+            </local:MyCard>
+
+        </StackPanel>
+    </local:MyScrollViewer>
+</local:MyPageRight>
