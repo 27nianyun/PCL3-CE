@@ -14,6 +14,7 @@ namespace PCL;
 public partial class PageToolsGithub
 {
     private List<ModGitHub.AssetChoice> _choices = new();
+    private ModGitHub.RepoLink? _link;
     private CancellationTokenSource? _pendingBoost;
 
     public PageToolsGithub()
@@ -47,6 +48,17 @@ public partial class PageToolsGithub
         return item is null
             ? null
             : SymbioTools.EnumerateAllInstances().FirstOrDefault(instance => instance.PathInstance == item.Tag?.ToString());
+    }
+
+    /// <summary>切换实例后按新版本/加载器重新排序已获取的资产，避免用旧实例的匹配结果安装。</summary>
+    private void ComboInstance_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        var link = _link;
+        if (!IsLoaded || _choices.Count == 0 || link is null) return;
+        var instance = GetSelectedInstance();
+        var (version, loaders) = instance is null ? (null, new List<string>()) : ModGitHub.DescribeInstance(instance);
+        _choices = ModGitHub.RankAssets(_choices.Select(choice => choice.Asset), version, loaders);
+        RenderChoices(link, instance, version, loaders);
     }
 
     private void RefreshWatt()
@@ -133,6 +145,11 @@ public partial class PageToolsGithub
             return;
         }
 
+        _link = link;
+        LabRepoLink.Text = link.Url;
+        PanRepoLinks.Visibility = Visibility.Visible;
+        BtnOpenReleases.IsEnabled = true;
+
         var instance = GetSelectedInstance();
         BtnFetch.IsEnabled = false;
         PanAssets.Children.Clear();
@@ -177,6 +194,18 @@ public partial class PageToolsGithub
         }, "GitHub Fetch");
     }
 
+    private void BtnOpenRepo_Click(object sender, ModBase.RouteEventArgs e)
+    {
+        var link = _link ?? ModGitHub.Parse(TextRepo.Text);
+        if (link is not null) ModBase.OpenWebsite(link.Url);
+    }
+
+    private void BtnOpenReleases_Click(object sender, ModBase.RouteEventArgs e)
+    {
+        var link = _link ?? ModGitHub.Parse(TextRepo.Text);
+        if (link is not null) ModBase.OpenWebsite(link.Url + "/releases");
+    }
+
     private void RenderChoices(ModGitHub.RepoLink link, McInstance? instance, string? version, List<string> loaders)
     {
         if (_choices.Count == 0)
@@ -192,7 +221,11 @@ public partial class PageToolsGithub
         BtnSearchModrinth.Visibility = Visibility.Collapsed;
         var target = string.IsNullOrEmpty(version) ? "" : $"，目标 {version}" +
                                                             (loaders.Count > 0 ? " / " + string.Join("/", loaders) : "");
-        LabStatus.Text = $"找到 {_choices.Count} 个可安装的文件{target}。已按适配程度排序，默认选中第一个，可自行改选。";
+        var top = _choices[0];
+        var fallback = !top.VersionMatched && !top.LoaderConflicted && !top.VersionConflicted;
+        LabStatus.Text = $"找到 {_choices.Count} 个可安装的文件{target}。已按适配程度排序，默认选中第一个：" +
+                         $"{top.Asset.Name}（{top.Verdict}）。" +
+                         (fallback ? "\n没有找到明确标注适配当前实例的版本，已自动选择最新的可用 jar；安装后会再核对一次声明信息。" : "");
         foreach (var choice in _choices.Take(8))
         {
             var asset = choice.Asset;

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text;
 using System.Text.RegularExpressions;
 using PCL.Core.UI;
 
@@ -18,6 +19,14 @@ public static class ModMcSource
 
     /// <summary>不下载任何东西也能看源码的在线站点（在浏览器里本地反编译）。</summary>
     public const string OnlineViewerUrl = "https://mcsrc.dev/";
+
+    /// <summary>直接打开指定版本的源码浏览器；版本号非法时退回站点首页。</summary>
+    public static string OnlineViewerFor(string? version)
+    {
+        return IsVersionValid(version)
+            ? OnlineViewerUrl + "1/" + Uri.EscapeDataString(version!.Trim()) + "/"
+            : OnlineViewerUrl;
+    }
 
     private static readonly Regex VersionRegex = new(@"^[A-Za-z0-9._\-]{1,32}$", RegexOptions.Compiled);
 
@@ -206,6 +215,103 @@ public static class ModMcSource
         var path = Path.GetFullPath(Path.Combine(folder, relativePath.Replace('/', Path.DirectorySeparatorChar)));
         if (!path.StartsWith(folder, StringComparison.OrdinalIgnoreCase) || !File.Exists(path)) return null;
         return File.ReadAllText(path);
+    }
+
+    /// <summary>源码里的类总数，用于界面展示。</summary>
+    public static int CountClasses(string version)
+    {
+        try
+        {
+            return Directory.EnumerateFiles(SourceFolder(version), "*.java", SearchOption.AllDirectories).Count();
+        }
+        catch
+        {
+            return 0;
+        }
+    }
+
+    #endregion
+
+    #region 给 AI 读
+
+    /// <summary>包摘要：包名 → 类数量，按数量倒序。用来让 AI 自己挑要看的包。</summary>
+    public static List<(string Package, int Count)> PackageDigest(string version)
+    {
+        var folder = SourceFolder(version);
+        if (!Directory.Exists(folder)) return [];
+        return Directory.EnumerateFiles(folder, "*.java", SearchOption.AllDirectories)
+            .Select(path => Path.GetRelativePath(folder, path).Replace('\\', '/'))
+            .Select(path =>
+            {
+                var index = path.LastIndexOf('/');
+                return index < 0 ? "(default)" : path[..index];
+            })
+            .GroupBy(package => package)
+            .OrderByDescending(group => group.Count())
+            .Select(group => (group.Key, group.Count()))
+            .ToList();
+    }
+
+    /// <summary>
+    ///     把 AI 给出的类名解析成本地源码路径。支持点号或斜杠分隔、可带 .java 后缀；
+    ///     全限定名找不到时退回按简单类名匹配，包前缀一致者优先。
+    /// </summary>
+    public static List<string> ResolveClasses(IReadOnlyList<string> index, IEnumerable<string> classNames, int limit = 10)
+    {
+        var result = new List<string>();
+        var byName = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in index)
+        {
+            var name = path[(path.LastIndexOf('/') + 1)..];
+            if (!name.EndsWith(".java", StringComparison.OrdinalIgnoreCase)) continue;
+            name = name[..^5];
+            if (!byName.TryGetValue(name, out var list)) byName[name] = list = [];
+            list.Add(path);
+        }
+
+        foreach (var className in classNames)
+        {
+            if (result.Count >= limit) break;
+            var normalized = (className ?? "").Trim().Replace('.', '/').TrimEnd('/');
+            if (normalized.EndsWith(".java", StringComparison.OrdinalIgnoreCase)) normalized = normalized[..^5];
+            if (normalized.Length == 0) continue;
+            string? path = null;
+            if (byName.TryGetValue(normalized[(normalized.LastIndexOf('/') + 1)..], out var candidates))
+            {
+                // 简单名相同者中优先取包前缀与 AI 给出的全限定名一致的
+                path = candidates.FirstOrDefault(candidate =>
+                           candidate.StartsWith(normalized, StringComparison.OrdinalIgnoreCase)) ?? candidates[0];
+            }
+
+            if (path is not null && !result.Contains(path, StringComparer.OrdinalIgnoreCase)) result.Add(path);
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    ///     把选中的类源码拼成一段可交给模型的文本：每类带全限定名标题，单类截断、总量截断，保证请求体不失控。
+    /// </summary>
+    public static string BuildAiContext(string version, IReadOnlyList<string> paths, int perClassLimit = 7000, int totalLimit = 48000)
+    {
+        var buffer = new StringBuilder();
+        var remaining = totalLimit;
+        foreach (var path in paths)
+        {
+            if (remaining <= 500) break;
+            var source = ReadSource(version, path);
+            if (string.IsNullOrEmpty(source)) continue;
+            source = source.Replace("\r\n", "\n");
+            var header = $"=== {ToClassName(path)} ===\n";
+            var chunk = header + (source.Length > perClassLimit
+                ? source[..perClassLimit] + $"\n…（这个类共 {source.Length} 字符，此处截断）"
+                : source) + "\n\n";
+            if (chunk.Length > remaining) chunk = chunk[..remaining] + "\n…（源码参考已达上限，后面的类省略）";
+            buffer.Append(chunk);
+            remaining -= chunk.Length;
+        }
+
+        return buffer.ToString();
     }
 
     #endregion

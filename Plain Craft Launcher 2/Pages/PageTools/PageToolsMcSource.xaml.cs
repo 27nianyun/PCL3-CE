@@ -57,28 +57,46 @@ public partial class PageToolsMcSource
 
         foreach (var ready in ModMcSource.ListReadyVersions())
             if (!versions.Contains(ready)) versions.Insert(0, ready);
-        var current = (ComboVersion.SelectedItem as MyComboBoxItem)?.Content?.ToString();
+        var current = (ComboVersion.Text ?? "").Trim();
         ComboVersion.Items.Clear();
         foreach (var version in versions)
             ComboVersion.Items.Add(new MyComboBoxItem { Content = version, Tag = version });
         if (!string.IsNullOrEmpty(current))
+        {
+            var matched = false;
             foreach (MyComboBoxItem item in ComboVersion.Items)
                 if (item.Content?.ToString() == current)
                 {
                     ComboVersion.SelectedItem = item;
+                    matched = true;
                     break;
                 }
 
-        if (ComboVersion.SelectedItem is null && ComboVersion.Items.Count > 0) ComboVersion.SelectedIndex = 0;
+            if (!matched) ComboVersion.Text = current;
+        }
+
+        if (ComboVersion.SelectedItem is null && string.IsNullOrEmpty(ComboVersion.Text) && ComboVersion.Items.Count > 0)
+            ComboVersion.SelectedIndex = 0;
         if (_version.Length > 0) return;
-        _version = (ComboVersion.SelectedItem as MyComboBoxItem)?.Content?.ToString() ?? "";
+        _version = SelectedVersion();
         if (_version.Length > 0) LoadIndex();
+    }
+
+    private void ComboVersion_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var version = SelectedVersion();
+        if (version.Length == 0 || version == _version) return;
+        _version = version;
+        LoadIndex();
     }
 
     private string SelectedVersion()
     {
-        var text = (ComboVersion.SelectedItem as MyComboBoxItem)?.Content?.ToString() ?? "";
-        return text.Trim();
+        var text = (ComboVersion.Text ?? "").Trim();
+        if (text.Length == 0)
+            text = (ComboVersion.SelectedItem as MyComboBoxItem)?.Content?.ToString()?.Trim() ?? "";
+        return text;
     }
 
     private void LoadIndex()
@@ -314,7 +332,8 @@ public partial class PageToolsMcSource
     {
         try
         {
-            using var _ = Process.Start(new ProcessStartInfo(ModMcSource.OnlineViewerUrl) { UseShellExecute = true });
+            using var _ = Process.Start(new ProcessStartInfo(ModMcSource.OnlineViewerFor(SelectedVersion()))
+                { UseShellExecute = true });
         }
         catch (Exception ex)
         {

@@ -23,7 +23,9 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="游戏版本" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
-                        <local:MyComboBox x:Name="ComboVersion" Grid.Column="1" Height="32" MinWidth="160" />
+                        <local:MyComboBox x:Name="ComboVersion" Grid.Column="1" Height="32" MinWidth="160" IsEditable="True"
+                                          HintText="选择实例版本，或直接输入，例如 1.21.4"
+                                          SelectionChanged="ComboVersion_Changed" />
                         <local:MyButton x:Name="BtnGenerate" Grid.Column="2" MinWidth="120" Text="生成源码" ColorType="Highlight"
                                         Margin="10,0,0,0" Click="BtnGenerate_Click" />
                         <local:MyButton x:Name="BtnStop" Grid.Column="3" MinWidth="90" Text="停止" Margin="10,0,0,0"
@@ -33,8 +35,11 @@
                     <WrapPanel Margin="0,0,0,12">
                         <local:MyButton x:Name="BtnOpenFolder" MinWidth="150" Text="打开源码目录" Margin="0,0,12,0"
                                         Click="BtnOpenFolder_Click" />
-                        <local:MyButton x:Name="BtnOnline" MinWidth="180" Text="在浏览器中在线查看" Click="BtnOnline_Click" />
+                        <local:MyButton x:Name="BtnOnline" MinWidth="220" Text="在浏览器中查看这个版本" Click="BtnOnline_Click" />
                     </WrapPanel>
+
+                    <TextBlock TextWrapping="Wrap" Margin="0,0,0,8" FontSize="12" Foreground="{DynamicResource ColorBrushGray3}"
+                               Text="提示：26.1 起 Minecraft 不再混淆，在线站点可以直接读源码；本机反编译失败时也可以改用在线查看。" />
 
                     <TextBlock x:Name="LabStatus" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
                     <Border Background="{DynamicResource ColorBrushBg0}" CornerRadius="4" Padding="10,6" Margin="0,0,0,8"

@@ -43,8 +43,16 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                     </Grid>
+
+                    <Border Background="{DynamicResource ColorBrushBg1}" CornerRadius="4" Padding="14,10" Margin="0,8,0,0">
+                        <TextBlock x:Name="LabRecommend" FontSize="12.5" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource ColorBrush1}" />
+                    </Border>
                 </StackPanel>
             </local:MyCard>
 
@@ -77,6 +85,16 @@
                     <TextBlock x:Name="LabAttachments" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
                                Foreground="{DynamicResource ColorBrushGray3}" />
 
+                    <WrapPanel x:Name="PanSourceRow" Margin="0,10,0,0">
+                        <local:MyCheckBox x:Name="CheckReadSource" Height="30" MinWidth="380"
+                                          Text="让 AI 先读 Minecraft 源码再写（写模组强烈推荐）" Margin="0,0,12,0"
+                                          Change="CheckReadSource_Change" />
+                        <local:MyButton x:Name="BtnGoSource" MinWidth="160" Height="28" Text="去「源码查阅」生成"
+                                        Margin="0,0,12,0" Click="BtnGoSource_Click" />
+                    </WrapPanel>
+                    <TextBlock x:Name="LabSourceState" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Foreground="{DynamicResource ColorBrushGray3}" />
+
                     <TextBlock x:Name="LabProgress" FontSize="13" TextWrapping="Wrap" Margin="0,10,0,0"
                                Foreground="{DynamicResource ColorBrush1}" />
 
@@ -85,9 +103,7 @@
                         <StackPanel>
                             <TextBlock x:Name="LabResultTitle" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap"
                                        Foreground="{DynamicResource ColorBrush1}" />
-                            <TextBlock x:Name="LabResultSummary" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,6"
-                                       Foreground="{DynamicResource ColorBrush1}" />
-                            <TextBlock x:Name="LabResultNotes" FontSize="12.5" TextWrapping="Wrap"
+                            <TextBlock x:Name="LabResultNotes" FontSize="12.5" TextWrapping="Wrap" Margin="0,4,0,0"
                                        Foreground="{DynamicResource ColorBrushGray3}" />
 
                             <StackPanel x:Name="PanDataPack" Visibility="Collapsed" Margin="0,10,0,0">
@@ -138,13 +154,20 @@
                             <ColumnDefinition Width="90" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="200" />
+                            <ColumnDefinition Width="220" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="接口地址" VerticalAlignment="Center" FontSize="13" />
                         <local:MyTextBox x:Name="TextBaseUrl" Grid.Column="1" Height="30" Margin="0,0,12,0" />
                         <TextBlock Text="模型" Grid.Column="2" VerticalAlignment="Center" FontSize="13" />
-                        <local:MyTextBox x:Name="TextModel" Grid.Column="3" Height="30" />
+                        <local:MyComboBox x:Name="ComboModel" Grid.Column="3" Height="30" IsEditable="True" MaxDropDownHeight="260"
+                                          HintText="填写模型名，或点下方「获取模型列表」" />
                     </Grid>
+                    <WrapPanel Margin="0,0,0,10">
+                        <local:MyButton x:Name="BtnDetectDsh" MinWidth="190" Height="28" Text="检测本机 DSH 网关"
+                                        Margin="0,0,12,0" Click="BtnDetectDsh_Click" />
+                        <local:MyButton x:Name="BtnListModels" MinWidth="140" Height="28" Text="获取模型列表"
+                                        Margin="0,0,12,0" Click="BtnListModels_Click" />
+                    </WrapPanel>
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="90" />

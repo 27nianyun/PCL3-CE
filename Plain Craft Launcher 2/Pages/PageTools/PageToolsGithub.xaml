@@ -21,7 +21,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="安装到实例" VerticalAlignment="Center" FontSize="13" Margin="0,0,10,0" />
-                        <local:MyComboBox x:Name="ComboInstance" Grid.Column="1" Height="32" />
+                        <local:MyComboBox x:Name="ComboInstance" Grid.Column="1" Height="32" SelectionChanged="ComboInstance_Changed" />
                     </Grid>
 
                     <Grid Margin="0,0,0,10">
@@ -36,6 +36,15 @@
                         <local:MyButton x:Name="BtnFetch" Grid.Column="2" MinWidth="110" Text="解析" ColorType="Highlight"
                                         Margin="10,0,0,0" Click="BtnFetch_Click" />
                     </Grid>
+
+                    <WrapPanel x:Name="PanRepoLinks" Margin="0,0,0,10" Visibility="Collapsed">
+                        <TextBlock x:Name="LabRepoLink" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0"
+                                   Foreground="{DynamicResource ColorBrushGray3}" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                        <local:MyButton x:Name="BtnOpenRepo" MinWidth="130" Height="30" Text="打开仓库主页" Margin="0,0,10,0"
+                                        Click="BtnOpenRepo_Click" />
+                        <local:MyButton x:Name="BtnOpenReleases" MinWidth="140" Height="30" Text="打开 Release 页"
+                                        Click="BtnOpenReleases_Click" />
+                    </WrapPanel>
 
                     <WrapPanel Margin="0,0,0,12">
                         <local:MyCheckBox x:Name="CheckAutoBoost" Height="30" Checked="True"
