@@ -172,6 +172,13 @@ dotnet publish "Plain Craft Launcher 2/Plain Craft Launcher 2.csproj" `
 
 将 `-p:Platform=x64` 换成 `-p:Platform=ARM64` 即可构建 ARM64 版本。
 
+### 本地打包与发版脚本
+
+- `./build-local.ps1`：每次打包默认把生成的 exe 输出到 **`E:\PCL3-Release`**；未检测到 E 盘会直接报错退出（可用 `-OutputDir` 改到其他目录）。加 `-SelfContained` 生成自包含单文件（约 190MB，发布用）。脚本本身不会删除任何旧版 exe。
+- `./release-local.ps1`：构建（自包含）→ 命名为 `PCL3-<版本>-x64.exe` → 上传 GitHub Release → 回查确认（已发布、状态 `uploaded`、大小与 SHA-256 一致）→ 才逐个清理本地旧版 exe。
+  - 只有**确认旧版本已成功上传到 Release** 的本地 exe 才会被删除；查不到 Release、仍是草稿、校验不一致或上传异常时，旧版一律保留并给出提示，脚本以非零退出码结束。
+  - `-CleanupOnly` 只做确认后清理；`-SkipBuild` 复用已有 exe；`-NoCleanup` 只发布不清理。
+
 仅需验证编译是否通过时，可直接执行：
 
 ```powershell

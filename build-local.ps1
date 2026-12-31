@@ -26,7 +26,13 @@
     x64（默认）或 ARM64。
 
 .PARAMETER OutputDir
-    输出目录，默认为仓库根目录下的 artifact。
+    输出目录，默认为 E:\PCL3-Release（E 盘）。每次打包默认把生成的 exe 输出到 E 盘。
+    若机器上没有 E 盘会直接报错退出，请连接 E 盘或显式传入 -OutputDir 指定其他目录。
+    本脚本只负责构建，不会删除任何旧版 exe；发布到 Release 并清理旧版请用 release-local.ps1。
+
+.PARAMETER SelfContained
+    生成自包含单文件 exe（目标机器无需安装 .NET 运行时，体积约 190MB）。
+    不传时为框架依赖模式（约 27MB，需要 .NET 10 运行时）。发布到 GitHub Release 时应使用本开关。
 
 .PARAMETER RequireBedrockCik
     缺少 CIK 时直接报错退出，而不是仅警告。
@@ -40,6 +46,9 @@
 
 .EXAMPLE
     ./build-local.ps1 -Configuration Debug -OutputDir ./artifact-debug -Force
+
+.EXAMPLE
+    ./build-local.ps1 -SelfContained
 #>
 [CmdletBinding()]
 param(
@@ -49,7 +58,9 @@ param(
     [ValidateSet('x64', 'ARM64')]
     [string]$Platform = 'x64',
 
-    [string]$OutputDir = './artifact',
+    [string]$OutputDir = 'E:\PCL3-Release',
+
+    [switch]$SelfContained,
 
     [switch]$RequireBedrockCik,
 
@@ -59,6 +70,15 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 Set-Location $root
+
+# 默认输出到 E 盘：E 盘不存在时直接报错，避免悄悄写回 C 盘
+if ([string]::IsNullOrWhiteSpace($OutputDir)) { throw 'OutputDir 不能为空。' }
+if ($OutputDir -match '^[A-Za-z]:') {
+    $drive = $OutputDir.Substring(0, 2)
+    if (-not (Test-Path "$drive\")) {
+        throw "输出目录 $OutputDir 位于 $drive 盘，但当前未检测到 $drive 盘。请连接 $drive 盘，或用 -OutputDir 指定其他目录。"
+    }
+}
 
 function Test-CikValue {
     param([string]$Name, [string]$Value)
@@ -130,8 +150,9 @@ if ($Force) {
 }
 
 $outPath = if ([System.IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $root $OutputDir }
+if (-not (Test-Path $outPath)) { New-Item -ItemType Directory -Path $outPath -Force | Out-Null }
 
-Write-Host "构建配置：$Configuration / $Platform"
+Write-Host "构建配置：$Configuration / $Platform$(if ($SelfContained) { ' / 自包含' } else { ' / 框架依赖' })"
 Write-Host "输出目录：$outPath"
 $injectedSecrets = @(
     [Environment]::GetEnvironmentVariables().Keys |
@@ -140,15 +161,33 @@ $injectedSecrets = @(
 Write-Host "已注入密钥：$(if ($injectedSecrets.Count -gt 0) { $injectedSecrets -join '、' } else { '无' })"
 if ($missingCik.Count -gt 0) { Write-Host "缺少密钥：$($missingCik -join '、')" }
 
-& $dotnetPath publish 'Plain Craft Launcher 2/Plain Craft Launcher 2.csproj' `
-    "-p:Configuration=$Configuration" `
-    "-p:Platform=$Platform" `
-    '-p:DeleteExistingFiles=true' `
-    '-o' $outPath `
-    '--no-self-contained'
+$publishArgs = @(
+    'publish', 'Plain Craft Launcher 2/Plain Craft Launcher 2.csproj',
+    "-p:Configuration=$Configuration",
+    "-p:Platform=$Platform",
+    '-p:DeleteExistingFiles=true',
+    '-o', $outPath
+)
+if ($SelfContained) {
+    $publishArgs += @('--self-contained', 'true')
+} else {
+    $publishArgs += '--no-self-contained'
+}
+
+& $dotnetPath @publishArgs
 
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish 失败，退出码 $LASTEXITCODE"
 }
 
-Write-Host "构建完成：$outPath"
+$builtExe = Get-ChildItem -Path $outPath -Filter '*.exe' -File |
+    Where-Object { $_.Name -notlike 'PCL3-*' } |
+    Sort-Object Length -Descending |
+    Select-Object -First 1
+if ($null -eq $builtExe) {
+    throw "构建完成但输出目录 $outPath 中没有找到 exe。"
+}
+
+Write-Host "构建完成：$($builtExe.FullName)"
+Write-Host "文件大小：$([math]::Round($builtExe.Length / 1MB, 1)) MB"
+Write-Host '提示：本脚本不会删除任何旧版 exe。上传到 GitHub Release 并安全清理旧版，请运行 release-local.ps1。'
